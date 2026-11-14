@@ -300,7 +300,7 @@ export class TransactionService {
         // Hari ini (ubah ke tanggal hari ini untuk testing dashboard dan daftar riwayat hari ini)
         {
             id: 13,
-            tanggal: new Date('2026-10-07T12:00:00'),
+            tanggal: new Date('2026-10-08T12:00:00'),
             totalTransaksi: 45000,
             isCompleted: true,
             produk: [
@@ -315,7 +315,7 @@ export class TransactionService {
         },
         {
             id: 14,
-            tanggal: new Date('2026-10-07T13:20:00'),
+            tanggal: new Date('2026-10-08T13:20:00'),
             totalTransaksi: 15500,
             isCompleted: true,
             produk: [
@@ -344,7 +344,7 @@ export class TransactionService {
         },
         {
             id: 15,
-            tanggal: new Date('2026-10-07T15:05:00'),
+            tanggal: new Date('2026-10-08T15:05:00'),
             totalTransaksi: 16000,
             isCompleted: true,
             produk: [

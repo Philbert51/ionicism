@@ -17,9 +17,19 @@
 
   <div class="profile-container">
     <!--src is from url for live update to see the profile picture change in real time -->
-    <div class="profile-picture-container"><ion-avatar class="profile-picture"><ion-img 
-      [src]="isValid() ? url : 'https://ubaya.cloud/no_image.jpg' "
-          alt="user profile picture"></ion-img></ion-avatar></div>
+    <div class="profile-picture-container" *ngIf="url != '' && isValid()">
+      <ion-avatar class="profile-picture">
+        <ion-img [src]="url" alt="user profile picture">
+        </ion-img>
+      </ion-avatar>
+    </div>
+
+    <div class="profile-picture-container" *ngIf="url == '' || !isValid()">
+      <ion-avatar class="profile-picture">
+        <ion-img [src]="'https://ubaya.cloud/no_image.jpg'" alt="user profile picture">
+        </ion-img>
+      </ion-avatar>
+    </div>
 
     <ion-label class="judul">Profile</ion-label>
     <ion-card class="profile-card">

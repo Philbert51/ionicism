@@ -326,6 +326,7 @@ export class ProductService {
     // periksa semua produk, termasuk yang sudah terhapus
     for (let product of this.product) {
       // ambil produk kalau namanya cocok
+
       if (regexCari.test(product.name)) {
         tempProducts.push(product);
       }

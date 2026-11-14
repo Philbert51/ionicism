@@ -32,6 +32,7 @@ export class AccountService {
       this.user.password == oldPass_
     ) {
       this.user.password = newPass_;
+      alert("Password berhasil diubah!")
       return true;
     } else {
       return false;
