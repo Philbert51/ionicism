@@ -4,22 +4,57 @@ import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 // Perhatiannnn
 // Jika mencari modul router asli, ke bagian tabs/tabs-routing.module.ts, karena semua halaman berada di dalam tab dan dimuat secara lazy dari modul tab. 
 // Modul ini hanya mendaftarkan rute utama aplikasi, dan semua halaman berada di dalam tab.
-const routes: Routes = [ // daftar rute utama aplikasi, dicocokkan dari atas ke bawah
+const routes: Routes = [
+  // daftar rute utama aplikasi, dicocokkan dari atas ke bawah
   {
     // alamat kosong langsung dialihkan ke halaman login
     path: '',
     redirectTo: 'login',
-    pathMatch: 'full'
+    pathMatch: 'full',
   },
   {
-    // halaman login dimuat secara lazy dari modulnya sendiri
-    path: 'login',
-    loadChildren: () => import('./login/login.module').then(m => m.LoginPageModule)
+    path: 'dashboard',
+    loadChildren: () =>
+      import('./dashboard/dashboard.module').then(
+        (m) => m.DashboardPageModule,
+      ),
   },
   {
-    // semua halaman lain berada di dalam tab dan dimuat secara lazy dari modul tab
-    path: '',
-    loadChildren: () => import('./tabs/tabs.module').then(m => m.TabsPageModule)
+    path: 'order',
+    loadChildren: () =>
+      import('./order/order.module').then((m) => m.OrderPageModule),
+  },
+  {
+    path: 'transactionhistory',
+    loadChildren: () =>
+      import('./transactionhistory/transactionhistory.module').then(
+        (m) => m.TransactionhistoryPageModule,
+      ),
+  },
+  {
+    path: 'product',
+    loadChildren: () =>
+      import('./product/product.module').then((m) => m.ProductPageModule),
+  },
+  {
+    path: 'settings',
+    loadChildren: () =>
+      import('./settings/settings.module').then((m) => m.SettingsPageModule),
+  },
+  {
+    path: 'profile',
+    loadChildren: () =>
+      import('./profile/profile.module').then((m) => m.ProfilePageModule),
+  },
+  {
+    path: 'about',
+    loadChildren: () =>
+      import('./about/about.module').then((m) => m.AboutPageModule), 
+  },
+  {
+    path: "login",
+    loadChildren: () =>
+      import('./login/login.module').then((m) => m.LoginPageModule),
   }
 ];
 
