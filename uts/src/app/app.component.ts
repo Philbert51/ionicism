@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { Theme } from './theme';
 import { AccountService } from './account-service';
 import { Router } from '@angular/router';
+import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 // komponen akar aplikasi, berisi menu samping dan router outlet utama
 @Component({
@@ -11,9 +12,22 @@ import { Router } from '@angular/router';
   standalone: false,
 })
 export class AppComponent {
+  username: string = '';
+  password: string = '';
+  fullname: string = '';
   // theme menyimpan pilihan mode gelap, account service dan router dipakai saat logout
-  constructor(public theme: Theme, private accountService : AccountService, private router: Router) {}
-  lightTheme = { // kumpulan variabel css ionic untuk mode terang, dipasang lewat ngstyle di app.component.html
+  constructor(
+    public theme: Theme,
+    private accountService: AccountService,
+    private router: Router,
+    private cdr: ChangeDetectorRef,
+  ) {
+    this.username = localStorage.getItem('app_username') ?? '';
+    this.fullname = localStorage.getItem('app_fullname') ?? '';
+    defineCustomElements(window);
+  }
+  lightTheme = {
+    // kumpulan variabel css ionic untuk mode terang, dipasang lewat ngstyle di app.component.html
     // --- Latar Belakang & Teks Netral (Bersih & Terang) ---
     '--ion-background-color': '#f9fafb', // Abu-abu sangat muda agar tidak terlalu silau
     '--ion-text-color': '#111827', // Abu-abu sangat gelap (lebih lembut dari hitam pekat)
@@ -139,7 +153,8 @@ export class AppComponent {
     '--ion-background-color-step-950': '#1d2332',
   };
 
-  darkTheme = { // kumpulan variabel css ionic untuk mode gelap
+  darkTheme = {
+    // kumpulan variabel css ionic untuk mode gelap
     // --- Latar Belakang & Teks Netral (Elegan & Nyaman di Mata) ---
     '--ion-background-color': '#121212', // Standar Dark Mode Material Design
     '--ion-text-color': '#f9fafb', // Putih keabu-abuan agar tidak silau
@@ -258,11 +273,29 @@ export class AppComponent {
   };
 
   // dijalankan sekali saat komponen dibuat, saat ini kosong
-  ngOnInit(){
+  ngOnInit() {}
+
+  login() {
+    // this.accountService
+    //   .login(this.username, this.password)
+    //   .subscribe((response: any) => {
+    //     if (response.result === 'success') {
+    //       alert('success');
+    //       this.fullname = response.fullname;
+    //       localStorage.setItem('app_username', this.username);
+    //       localStorage.setItem('app_fullname', this.fullname);
+    //       this.cdr.markForCheck();
+    //     } else {
+    //       alert(response.message);
+    //     }
+    //   });
   }
-  
-  // keluar dari akun lalu pindah ke halaman login
-  logout(){
+  logout() {
+    this.username = '';
+    this.fullname = '';
+    localStorage.removeItem('app_username');
+    localStorage.removeItem('app_fullname');
+
     // ubah status login menjadi false
     this.accountService.logout();
 
