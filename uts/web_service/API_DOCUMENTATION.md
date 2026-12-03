@@ -9,6 +9,7 @@ Dokumentasi ini menjelaskan arsitektur, cara kerja kode, parameter, contoh pengg
 1. [Struktur Folder & Setup Awal](#1-struktur-folder--setup-awal)
 2. [Cara Kerja Umum & Arsitektur API](#2-cara-kerja-umum--arsitektur-api)
 3. [Dokumentasi Class Koneksi (`connection.php`)](#3-dokumentasi-class-koneksi-connectionphp)
+   - [3.1 Image Path Resolver & Upload Base64 (`image_helper.php`)](#31-image-path-resolver--upload-base64-image_helperphp)
 4. [Skema Tabel Terkait](#4-skema-tabel-terkait)
 5. [Ringkasan Endpoint](#5-ringkasan-endpoint)
 6. [Detail Endpoint](#6-detail-endpoint)
@@ -27,6 +28,7 @@ Dokumentasi ini menjelaskan arsitektur, cara kerja kode, parameter, contoh pengg
    - [6.13 `delete_location.php` — Hapus Lokasi](#613-delete_locationphp--hapus-lokasi)
    - [6.14 `change_password.php` — Ubah Password User](#614-change_passwordphp--ubah-password-user)
    - [6.15 `change_account.php` — Ubah Profil Akun User](#615-change_accountphp--ubah-profil-akun-user)
+   - [6.16 `get_profile.php` — Ambil Data Profil User](#616-get_profilephp--ambil-data-profil-user)
 7. [Daftar HTTP Status Code](#7-daftar-http-status-code)
 8. [Troubleshooting Umum](#8-troubleshooting-umum)
 
@@ -37,6 +39,7 @@ Dokumentasi ini menjelaskan arsitektur, cara kerja kode, parameter, contoh pengg
 ```text
 web_service/
 ├── connection.php          # Class Database untuk koneksi MySQLi
+├── image_helper.php        # Class ImagePathResolver (simpan base_64 & resolve URL profile/product)
 ├── get_product.php         # Endpoint READ produk (semua / filter / by ID)
 ├── create_product.php      # Endpoint CREATE produk baru
 ├── update_product.php      # Endpoint UPDATE produk aktif
@@ -47,6 +50,7 @@ web_service/
 ├── login.php               # Endpoint autentikasi login user
 ├── change_password.php     # Endpoint ubah password user (verifikasi password lama)
 ├── change_account.php      # Endpoint ubah profil akun (username, foto profil, url_type)
+├── get_profile.php         # Endpoint READ profil user by user_id / username
 ├── get_dashboard.php       # Endpoint ringkasan metrik dashboard (hari ini & all-time)
 ├── get_location.php        # Endpoint READ lokasi toko (semua / filter / by ID)
 ├── add_location.php        # Endpoint CREATE lokasi toko baru
@@ -190,6 +194,30 @@ try {
 }
 ```
 
+### 3.1 Image Path Resolver & Upload Base64 (`image_helper.php`)
+
+File `image_helper.php` menyediakan class `ImagePathResolver` untuk menyeragamkan penyimpanan gambar lokal berbasis `base_64` dan pemetaan URL gambar **profil** maupun **produk**:
+
+| Tipe (`$type`) | Path Fisik di Server | Format Tersimpan di Database | Hasil `resolveUrl()` (`url_type = 'local'`) |
+| :--- | :--- | :--- | :--- |
+| `profile` | `<__DIR__>/assets/profile/{id}.jpg` | `simobile/assets/profile/{id}.jpg` | `http(s)://<HOST>/simobile/assets/profile/{id}.jpg` |
+| `product` | `<__DIR__>/assets/product/{id}.jpg` | `simobile/assets/product/{id}.jpg` | `http(s)://<HOST>/simobile/assets/product/{id}.jpg` |
+
+#### Method Utama `ImagePathResolver`
+
+- `getProfilePaths(int $userId)` / `getProductPaths(int $productId)`: mengembalikan array `["disk_dir", "disk_path", "db_path"]`.
+- `saveBase64Image(string $base64Input, string $type, int $id)`:
+  - Mendukung string dengan prefix data URI (`data:image/png;base64,...`) maupun raw base64.
+  - Memvalidasi format base64, batas ukuran maksimal **5 MB**, dan keabsahan binary gambar (`getimagesizefromstring`).
+  - Otomatis membuat folder `assets/profile` atau `assets/product` jika belum ada, lalu menyimpan sebagai JPEG (`.jpg`) menggunakan GD (fallback `file_put_contents` bila GD tidak aktif).
+- `resolveProfileUrl(?string $storedPath, string $urlType, ?int $userId)` & `resolveProductUrl(?string $storedPath, string $urlType, ?int $productId)`:
+  - Dipakai langsung pada field output asli (`profile_picture` dan `image_url`) tanpa menambah properti baru di JSON response.
+  - Jika `url_type = 'external'` -> mengembalikan URL apa adanya.
+  - Jika `url_type = 'local'` -> mengubah path DB (`simobile/assets/...`) menjadi full URL (`http(s)://<HOST>/simobile/assets/...`) secara otomatis di `login.php`, `register.php`, `change_account.php`, `get_profile.php`, `get_product.php`, `create_product.php`, `update_product.php`, `get_transaction.php`, dan `get_dashboard.php`.
+- `normalizeToDbPath(?string $inputPath, string $urlType)`: memastikan saat frontend mengirim ulang full URL untuk `url_type = 'local'`, kolom database tetap tersimpan bersih dalam format `simobile/assets/...`.
+
+> **Catatan Deploy Ubuntu/Nginx**: Pastikan folder `assets/profile` dan `assets/product` dimiliki user `www-data` (`chown -R www-data:www-data /var/www/simobile`) agar PHP-FPM bisa menulis file `.jpg`, serta pastikan blok `location ^~ /simobile/assets/` di Nginx melayani file statis dan memblokir eksekusi `.php`.
+
 ---
 
 ## 4. Skema Tabel Terkait
@@ -272,6 +300,7 @@ Endpoint lokasi beroperasi pada tabel `location`:
 | `/delete_location.php` | `POST`, `DELETE` | Menghapus data lokasi toko berdasarkan `id` | JSON Object `{ "result": "success", "message": "..." }` |
 | `/change_password.php` | `POST`, `PUT` | Mengubah password user setelah verifikasi password lama | JSON Object `{ "result": "success", "message": "..." }` |
 | `/change_account.php` | `POST`, `PUT` | Memperbarui profil akun (`username`, `profile_picture`, `url_type`; mendukung *partial update*) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
+| `/get_profile.php` | `GET` | Mengambil data profil user terbaru berdasarkan `user_id`/`id` atau `username` | JSON Object `{ "result": "success", "data": { ... } }` |
 
 ---
 
@@ -435,8 +464,9 @@ Menambahkan satu baris produk baru ke tabel `products` dengan nilai default `is_
 | `stock` | Body | `int` | Tidak | `0` | Jumlah stok awal produk. |
 | `selling_price` | Body | `int` | **Ya** | — | Harga jual produk (angka bulat). |
 | `purchase_price` | Body | `int` | **Ya** | — | Harga beli/modal produk (angka bulat). |
-| `image_url` | Body | `string` | Tidak | `""` | URL gambar atau path lokal. |
-| `url_type` | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"`. |
+| `image_url` | Body | `string` | Tidak | `""` | URL gambar eksternal (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
+| `url_type` | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
+| `base_64` | Body | `string` | Tidak | — | Opsional. Gambar base64 (dengan/tanpa prefix `data:image/...;base64,`, maks. 5 MB) yang otomatis disimpan ke `simobile/assets/product/{id}.jpg`. |
 | `category_id` | Body | `int` | **Ya** | — | Harus merupakan `id` yang ada di tabel `categories`. |
 
 #### Contoh Penggunaan
@@ -572,8 +602,9 @@ Memperbarui seluruh field utama dari produk yang masih aktif (`is_deleted = 0`) 
 | `stock` | Body | `int` | **Ya** | — | Jumlah stok baru. |
 | `selling_price` | Body | `int` | **Ya** | — | Harga jual baru. |
 | `purchase_price` | Body | `int` | **Ya** | — | Harga beli baru. |
-| `image_url` | Body | `string` | Tidak | `""` | URL atau path lokal gambar baru. |
-| `url_type` | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"`. |
+| `image_url` | Body | `string` | Tidak | `""` | URL gambar baru (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
+| `url_type` | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
+| `base_64` | Body | `string` | Tidak | — | Opsional. Gambar base64 (maks. 5 MB) yang disimpan ke `simobile/assets/product/{id}.jpg`. |
 | `category_id` | Body | `int` | **Ya** | — | ID kategori valid dari tabel `categories`. |
 
 #### Contoh Penggunaan
@@ -1964,7 +1995,7 @@ changePassword(userId: number, oldPass_: string, newPass_: string): Observable<a
 
 ### 6.15 `change_account.php` — Ubah Profil Akun User
 
-Memperbarui data profil akun (`username`, `profile_picture`, dan/atau `url_type`) pada tabel `users`. Mendukung pembaruan penuh maupun **partial update** (field yang tidak dikirim akan mempertahankan nilai lama di database).
+Memperbarui data profil akun (`username`, `profile_picture`, `url_type`, dan/atau upload foto via `base_64`) pada tabel `users`. Mendukung pembaruan penuh maupun **partial update** (field yang tidak dikirim akan mempertahankan nilai lama di database).
 
 - **URL**: `POST {BASE_URL}/change_account.php` *(juga mendukung `PUT` dengan JSON body)*
 - **Content-Type Request**: `application/x-www-form-urlencoded`, `multipart/form-data`, atau `application/json`
@@ -1975,20 +2006,20 @@ Memperbarui data profil akun (`username`, `profile_picture`, dan/atau `url_type`
 1. Membaca payload dari `$_POST` dengan fallback JSON body dari `php://input`.
 2. Memvalidasi input:
    - `user_id` (atau alias `id`) wajib berupa angka bulat positif.
-   - Minimal satu dari field `username`, `profile_picture`, atau `url_type` harus dikirim dalam request.
+   - Minimal satu dari field `username`, `profile_picture`, `url_type`, atau `base_64` harus dikirim dalam request.
    - Jika `username` dikirim -> tidak boleh kosong dan panjangnya harus `3`–`100` karakter.
    - Jika `url_type` dikirim -> harus bernilai `'local'` atau `'external'`.
-   - Jika `profile_picture` dikirim sebagai string kosong `""` -> foto profil akan dikosongkan.
+   - Jika `profile_picture` dikirim sebagai string kosong `""` (tanpa `base_64`) -> foto profil akan dikosongkan.
    - Jika gagal validasi -> HTTP `400`.
 3. Mengambil data user saat ini dengan `SELECT id, username, profile_picture, url_type FROM users WHERE id = ? LIMIT 1`; jika tidak ditemukan -> HTTP `404`.
-4. Menggabungkan nilai field yang dikirim dengan nilai lama (*partial update*).
-5. Jika `username` berubah, mengecek keunikan terhadap user lain (`SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1`). Jika sudah dipakai user lain -> HTTP `409 Conflict` (juga menangani race condition kode error SQL `1062`).
+4. Jika `username` berubah, mengecek keunikan terhadap user lain (`SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1`). Jika sudah dipakai user lain -> HTTP `409 Conflict`.
+5. **Upload Gambar Lokal (`base_64`)**: jika parameter `base_64` diisi, `ImagePathResolver::saveBase64Image($rawBase64, 'profile', $userId)` memvalidasi dan menyimpan gambar ke `assets/profile/{id}.jpg`, lalu otomatis mengisi kolom `profile_picture` di database menjadi `simobile/assets/profile/{id}.jpg` dan `url_type` menjadi `'local'`.
 6. Menyimpan perubahan via prepared statement:
    ```sql
    UPDATE users SET username = ?, profile_picture = ?, url_type = ? WHERE id = ?
    ```
    dengan tipe binding `"sssi"`.
-7. Mengembalikan HTTP `200 OK` berisi objek `data` user terbaru (tanpa field `password`, langsung cocok untuk `accountService.setUser(res.data)`).
+7. Mengembalikan HTTP `200 OK` berisi objek `data` user terbaru, dengan field `profile_picture` yang otomatis di-resolve oleh `ImagePathResolver::resolveProfileUrl` menjadi URL lengkap saat `url_type = 'local'` (sementara di database tetap tersimpan `simobile/assets/profile/{id}.jpg`).
 
 #### Parameter yang Diterima (Body)
 
@@ -1996,51 +2027,57 @@ Memperbarui data profil akun (`username`, `profile_picture`, dan/atau `url_type`
 | :--- | :--- | :--- | :--- | :--- |
 | `user_id` *(atau `id`)* | Body | `int` | **Ya** | ID user yang akan diperbarui (angka bulat positif). |
 | `username` | Body | `string` | Opsional* | Unik, `3`–`100` karakter. Tidak boleh kosong jika dikirim. |
-| `profile_picture` | Body | `string` | Opsional* | URL eksternal atau path lokal foto profil (kirim `""` untuk menghapus foto profil). |
-| `url_type` | Body | `string` | Opsional* | Hanya menerima `"local"` atau `"external"`. |
+| `profile_picture` | Body | `string` | Opsional* | URL eksternal foto profil (kirim `""` untuk menghapus foto profil). Diabaikan bila `base_64` dikirim. |
+| `url_type` | Body | `string` | Opsional* | Hanya menerima `"local"` atau `"external"`. Otomatis menjadi `"local"` bila `base_64` dikirim. |
+| `base_64` | Body | `string` | Opsional* | Gambar base64 (dengan/tanpa prefix `data:image/...;base64,`, maks. 5 MB). Disimpan ke `simobile/assets/profile/{id}.jpg`. |
 
-*\*Minimal satu di antara `username`, `profile_picture`, atau `url_type` harus dikirim.*
+*\*Minimal satu di antara `username`, `profile_picture`, `url_type`, atau `base_64` harus dikirim.*
 
 #### Contoh Penggunaan
 
-**Menggunakan `curl` (Form URL-Encoded — update penuh):**
+**Menggunakan `curl` (Upload Foto Kamera via `base_64`):**
 
 ```bash
-curl -X POST "http://localhost/web_service/change_account.php" \
+curl -X POST "http://localhost/simobile/change_account.php" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": 1,
+    "username": "admin_toko",
+    "base_64": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+  }'
+```
+
+**Menggunakan `curl` (Form URL-Encoded — URL Eksternal):**
+
+```bash
+curl -X POST "http://localhost/simobile/change_account.php" \
   -d "user_id=1" \
   -d "username=admin_toko" \
   -d "profile_picture=https://example.com/avatar.jpg" \
   -d "url_type=external"
 ```
 
-**Menggunakan `curl` (JSON — partial update hanya username):**
-
-```bash
-curl -X POST "http://localhost/web_service/change_account.php" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "user_id": 1,
-    "username": "admin_toko"
-  }'
-```
-
 **Menggunakan Angular / Ionic `HttpClient` (`x-www-form-urlencoded`, sesuai pola `AccountService`):**
 
 ```typescript
-changeAccount(userId: number, username: string, profilePicture: string, urlType: string = 'external'): Observable<any> {
+changeAccount(userId: number, username: string, urlType: string, imageValue: string): Observable<any> {
   const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
   const body = new URLSearchParams();
   body.set('user_id', String(userId));
   body.set('username', username);
-  body.set('profile_picture', profilePicture);
   body.set('url_type', urlType);
+  if (urlType === 'local' && imageValue.startsWith('data:image')) {
+    body.set('base_64', imageValue);
+  } else {
+    body.set('profile_picture', imageValue);
+  }
   return this.http.post(`${this.baseUrl}/change_account.php`, body.toString(), { headers });
 }
 ```
 
 #### Output yang Dihasilkan
 
-**Sukses — HTTP `200 OK`:**
+**Sukses (Upload `base_64`) — HTTP `200 OK`:**
 
 ```json
 {
@@ -2049,8 +2086,8 @@ changeAccount(userId: number, username: string, profilePicture: string, urlType:
   "data": {
     "id": 1,
     "username": "admin_toko",
-    "profile_picture": "https://example.com/avatar.jpg",
-    "url_type": "external"
+    "profile_picture": "http://70.153.25.84/simobile/assets/profile/1.jpg",
+    "url_type": "local"
   }
 }
 ```
@@ -2088,6 +2125,98 @@ changeAccount(userId: number, username: string, profilePicture: string, urlType:
 {
   "result": "error",
   "message": "Gagal memperbarui profil akun: <detail error>"
+}
+```
+
+---
+
+### 6.16 `get_profile.php` — Ambil Data Profil User
+
+Mengambil data profil user terbaru (`id`, `username`, `profile_picture`, `url_type` — tanpa `password`) berdasarkan `user_id` (atau alias `id`) maupun `username`. Field `profile_picture` otomatis di-resolve menjadi full URL jika `url_type = 'local'`.
+
+- **URL**: `GET {BASE_URL}/get_profile.php`
+- **Content-Type Response**: `application/json; charset=UTF-8`
+
+#### Cara Kerja Kode
+
+1. Memvalidasi parameter query (`$_GET`):
+   - Jika `user_id` atau `id` diisi -> validasi harus angka bulat positif; jika tidak valid -> HTTP `400`.
+   - Jika `user_id`/`id` tidak dikirim, memeriksa `username`. Jika keduanya kosong -> HTTP `400`.
+2. Menjalankan prepared statement `SELECT id, username, profile_picture, url_type FROM users WHERE id = ? LIMIT 1` (atau `WHERE username = ? LIMIT 1`).
+3. Jika user tidak ditemukan -> HTTP `404`.
+4. Mengembalikan HTTP `200 OK` dengan `profile_picture` yang otomatis di-resolve oleh `ImagePathResolver::resolveProfileUrl(...)`.
+
+#### Parameter yang Diterima (Query String)
+
+| Parameter | Lokasi | Tipe | Wajib | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| `user_id` *(atau `id`)* | Query (`$_GET`) | `int` | Opsional* | ID user (angka bulat positif). Diprioritaskan jika dikirim bersamaan dengan `username`. |
+| `username` | Query (`$_GET`) | `string` | Opsional* | Username user (dipakai jika `user_id`/`id` tidak dikirim). |
+
+*\*Minimal salah satu dari `user_id` (`id`) atau `username` wajib diisi.*
+
+#### Contoh Penggunaan
+
+**Menggunakan `curl`:**
+
+```bash
+# Berdasarkan user_id
+curl -X GET "http://localhost/simobile/get_profile.php?user_id=1"
+
+# Berdasarkan username
+curl -X GET "http://localhost/simobile/get_profile.php?username=admin"
+```
+
+**Menggunakan Angular / Ionic `HttpClient`:**
+
+```typescript
+getProfile(userId: number): Observable<any> {
+  return this.http.get(`${this.baseUrl}/get_profile.php`, {
+    params: { user_id: String(userId) }
+  });
+}
+```
+
+#### Output yang Dihasilkan
+
+**Sukses — HTTP `200 OK`:**
+
+```json
+{
+  "result": "success",
+  "data": {
+    "id": 1,
+    "username": "admin",
+    "profile_picture": "http://70.153.25.84/simobile/assets/profile/1.jpg",
+    "url_type": "local"
+  }
+}
+```
+
+**Parameter Kosong / Tidak Valid — HTTP `400 Bad Request`:**
+
+```json
+{
+  "result": "error",
+  "message": "Parameter user_id (atau username) wajib diisi"
+}
+```
+
+**User Tidak Ditemukan — HTTP `404 Not Found`:**
+
+```json
+{
+  "result": "error",
+  "message": "User tidak ditemukan"
+}
+```
+
+**Error Server / SQL — HTTP `500 Internal Server Error`:**
+
+```json
+{
+  "result": "error",
+  "message": "Gagal mengambil data profil: <detail error>"
 }
 ```
 

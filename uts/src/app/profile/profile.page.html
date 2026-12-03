@@ -76,10 +76,19 @@
           </ion-item>
         </div>
 
-        <ion-chip *ngIf="isEmptyUsername" class="error-chip"><ion-text><ion-icon class="center"
-              name="close"></ion-icon>Username is empty!</ion-text></ion-chip>
-        <ion-chip *ngIf="imageType == 'external' && !isValid()" class="error-chip"><ion-text><ion-icon class="center"
-              name="close"></ion-icon>Invalid Image URL!</ion-text></ion-chip>
+        <ion-chip *ngIf="isEmptyUsername" class="error-chip">
+          <ion-text>
+            <ion-icon class="center" name="close"></ion-icon>
+            Username is empty!
+          </ion-text>
+        </ion-chip>
+        
+        <ion-chip *ngIf="imageType == 'external' && !isValid()" class="error-chip">
+          <ion-text>
+            <ion-icon class="center"
+              name="close"></ion-icon>Invalid Image URL!
+          </ion-text>
+        </ion-chip>
 
         <ion-button expand="block" shape="round" class="profile-btn" (click)="saveProfile()">
           Save profile

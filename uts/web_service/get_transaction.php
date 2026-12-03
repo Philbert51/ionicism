@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once "connection.php";
+require_once "image_helper.php";
 
 function isValidDate($dateStr) {
     $dt = DateTime::createFromFormat('Y-m-d', $dateStr);
@@ -203,7 +204,7 @@ try {
             $transactionsById[$txId]['items'][] = [
                 "product_id" => (int) $itemRow['product_id'],
                 "product_name" => $itemRow['product_name'],
-                "image_url" => $itemRow['image_url'],
+                "image_url" => ImagePathResolver::resolveProductUrl($itemRow['image_url'], $itemRow['url_type'], (int) $itemRow['product_id']),
                 "url_type" => $itemRow['url_type'],
                 "category_id" => (int) $itemRow['category_id'],
                 "category_name" => $itemRow['category_name'],

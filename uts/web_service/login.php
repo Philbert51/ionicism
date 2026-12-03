@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once "connection.php";
+require_once "image_helper.php";
 
 // Mendukung data dari FormData / x-www-form-urlencoded ($_POST) maupun JSON body
 $input = $_POST;
@@ -63,7 +64,7 @@ try {
         "data" => [
             "id" => (int) $user['id'],
             "username" => $user['username'],
-            "profile_picture" => $user['profile_picture'],
+            "profile_picture" => ImagePathResolver::resolveProfileUrl($user['profile_picture'], $user['url_type'], (int) $user['id']),
             "url_type" => $user['url_type']
         ]
     ]);

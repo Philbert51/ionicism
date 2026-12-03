@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once "connection.php";
+require_once "image_helper.php";
 
 // Mendukung data dari FormData / x-www-form-urlencoded ($_POST) maupun JSON body
 $input = $_POST;
@@ -87,6 +88,8 @@ try {
     // Hash password dengan algoritma default PHP (bcrypt)
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
+    $profilePicture = ImagePathResolver::normalizeToDbPath($profilePicture, $urlType);
+
     $stmt = $conn->prepare(
         "INSERT INTO users (username, password, profile_picture, url_type)
          VALUES (?, ?, ?, ?)"
@@ -102,7 +105,7 @@ try {
         "data" => [
             "id" => (int) $newUserId,
             "username" => $username,
-            "profile_picture" => $profilePicture,
+            "profile_picture" => ImagePathResolver::resolveProfileUrl($profilePicture, $urlType, (int) $newUserId),
             "url_type" => $urlType
         ]
     ]);

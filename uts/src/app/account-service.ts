@@ -14,7 +14,8 @@ export class AccountService {
   };
 
   // BYPASS LOGIN UNTUK MEMUDAHKAN TESTING
-  isLogin = true;
+  isLogin = localStorage.getItem('loggedInUserId') !== null; // true kalau sudah login, false kalau belum login
+
   private http = inject(HttpClient);
 
   // memeriksa username dan password, kalau cocok maka status login menjadi true
@@ -33,6 +34,10 @@ export class AccountService {
     const urlEncodedData = body.toString();
 
     return this.http.post("http://70.153.25.84/simobile/login.php", urlEncodedData, { headers });
+  }
+
+  refreshUserData(userId: number): Observable<any> {
+    return this.http.get("http://70.153.25.84/simobile/get_profile.php?user_id=" + userId);
   }
 
   // mengganti password kalau password lama benar, mengembalikan true kalau berhasil
@@ -58,18 +63,38 @@ export class AccountService {
   }
 
   // mengganti username akun
-  changeUsername(username : string) {
-    this.user.username = username;
+  changeUsername(userId: number, username: string) {
+    // this.user.username = username;
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    body.set('user_id', userId.toString());
+    body.set('username', username);
+    const urlEncodedData = body.toString();
+
+    return this.http.post("http://70.153.25.84/simobile/change_account.php", urlEncodedData, { headers });
+  }
+
+  // mengganti url foto profil akun
+  changeProfilePicture(userId: number, url: string, url_type: string) {
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    body.set('user_id', userId.toString());
+    body.set('url_type', url_type);
+
+    if (url_type === 'local') {
+      body.set('base_64', url);
+    } else if (url_type === 'external') {
+      body.set('profile_picture', url);
+    }
+
+    const urlEncodedData = body.toString();
+
+    return this.http.post("http://70.153.25.84/simobile/change_account.php", urlEncodedData, { headers });
   }
 
   // mengambil username akun saat ini
   getUsername(): string {
     return this.user.username;
-  }
-
-  // mengganti url foto profil akun
-  changeProfilePicture(url : string) {
-    this.user.profile_picture = url;
   }
 
   // mengambil url foto profil akun saat ini

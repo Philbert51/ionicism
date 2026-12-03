@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once "connection.php";
+require_once "image_helper.php";
 
 $db = new Database();
 $conn = $db->connect();
@@ -69,6 +70,7 @@ try {
         $row['purchase_price'] = (int) $row['purchase_price'];
         $row['category_id'] = (int) $row['category_id'];
         $row['is_deleted'] = (bool) $row['is_deleted'];
+        $row['image_url'] = ImagePathResolver::resolveProductUrl($row['image_url'], $row['url_type'], $row['id']);
         $data[] = $row;
     }
 

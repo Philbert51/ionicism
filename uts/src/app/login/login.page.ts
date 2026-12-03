@@ -60,10 +60,11 @@ export class LoginPage implements OnInit {
         // console.log(response);
         this.accountService.isLogin = true;
         this.accountService.user = response.data;
+        localStorage.setItem('loggedInUserId', response.data.id.toString());
         this.router.navigate(['/dashboard']);
       },
       (error) => {
-        console.error(error);
+        alert('Login gagal: ' + error.error.message);
       }
     );
   }

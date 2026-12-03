@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once "connection.php";
+require_once "image_helper.php";
 
 // Mendukung data dari FormData / x-www-form-urlencoded ($_POST) maupun JSON body
 $input = $_POST;
@@ -35,12 +36,13 @@ if ($userId === false || $userId <= 0) {
 $hasUsername = array_key_exists('username', $input);
 $hasProfilePicture = array_key_exists('profile_picture', $input);
 $hasUrlType = array_key_exists('url_type', $input);
+$hasBase64 = array_key_exists('base_64', $input) && trim((string) $input['base_64']) !== '';
 
-if (!$hasUsername && !$hasProfilePicture && !$hasUrlType) {
+if (!$hasUsername && !$hasProfilePicture && !$hasUrlType && !$hasBase64) {
     http_response_code(400);
     echo json_encode([
         "result" => "error",
-        "message" => "Minimal satu field (username, profile_picture, atau url_type) harus dikirim"
+        "message" => "Minimal satu field (username, profile_picture, url_type, atau base_64) harus dikirim"
     ]);
     exit();
 }
@@ -48,6 +50,7 @@ if (!$hasUsername && !$hasProfilePicture && !$hasUrlType) {
 $newUsername = $hasUsername ? trim((string) $input['username']) : null;
 $newProfilePicture = $hasProfilePicture ? trim((string) $input['profile_picture']) : null;
 $newUrlType = $hasUrlType ? trim((string) $input['url_type']) : null;
+$rawBase64 = $hasBase64 ? (string) $input['base_64'] : null;
 
 if ($hasUsername) {
     if ($newUsername === '') {
@@ -58,11 +61,11 @@ if ($hasUsername) {
         ]);
         exit();
     }
-    if (strlen($newUsername) < 3 || strlen($newUsername) > 100) {
+    if (strlen($newUsername) > 100) {
         http_response_code(400);
         echo json_encode([
             "result" => "error",
-            "message" => "Username harus terdiri dari 3 sampai 100 karakter"
+            "message" => "Username tidak boleh lebih dari 100 karakter"
         ]);
         exit();
     }
@@ -126,7 +129,24 @@ try {
         $checkStmt->close();
     }
 
-    // 3. Simpan perubahan profil akun
+    // 3. Jika base_64 dikirim, simpan gambar ke simobile/assets/profile/{id}.jpg
+    if ($hasBase64) {
+        $saveResult = ImagePathResolver::saveBase64Image($rawBase64, 'profile', $userId);
+        if (isset($saveResult['error'])) {
+            http_response_code($saveResult['status'] ?? 400);
+            echo json_encode([
+                "result" => "error",
+                "message" => $saveResult['error']
+            ]);
+            exit();
+        }
+        $finalProfilePicture = $saveResult['db_path'];
+        $finalUrlType = 'local';
+    } else {
+        $finalProfilePicture = ImagePathResolver::normalizeToDbPath($finalProfilePicture, $finalUrlType);
+    }
+
+    // 4. Simpan perubahan profil akun
     $updateStmt = $conn->prepare(
         "UPDATE users
          SET username = ?, profile_picture = ?, url_type = ?
@@ -142,7 +162,7 @@ try {
         "data" => [
             "id" => (int) $userId,
             "username" => $finalUsername,
-            "profile_picture" => $finalProfilePicture,
+            "profile_picture" => ImagePathResolver::resolveProfileUrl($finalProfilePicture, $finalUrlType, (int) $userId),
             "url_type" => $finalUrlType
         ]
     ]);

@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { AccountService } from '../account-service';
 import { ChangeDetectorRef } from '@angular/core';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { Router } from '@angular/router';
 
 
 // halaman profil, untuk mengganti foto profil, username, dan password
@@ -29,20 +30,51 @@ export class ProfilePage implements OnInit {
   constructor(
     public accService: AccountService,
     private cdr: ChangeDetectorRef,
-  ) {}
+    private router: Router
+  ) { }
 
-  // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   ngOnInit() {
-    // ambil url foto dan username yang tersimpan untuk mengisi form
-    this.username = this.accService.user.username;
-    this.imageType = this.accService.user.url_type;
-    if (this.imageType === 'local') {
-      this.base64 = this.accService.user.profile_picture;
-      this.url = '';
-    } else {
-      this.url = this.accService.user.profile_picture;
-      this.base64 = '';
+    this.setup();
+  }
+
+  ionViewDidEnter() {
+    this.setup();
+  }
+
+  setup(){
+    if (!this.accService.isLogin) {
+      this.router.navigate(['/login']);
+      return;
     }
+
+    let loggedInUserId = -1;
+
+    if (localStorage.getItem('loggedInUserId')) {
+      loggedInUserId = parseInt(localStorage.getItem('loggedInUserId')!);
+    }
+
+    this.accService.refreshUserData(loggedInUserId).subscribe(
+      (response) => {
+        // console.log(response);
+        this.accService.user = response.data;
+        // ambil url foto dan username yang tersimpan untuk mengisi form
+        this.username = this.accService.user.username;
+        this.imageType = this.accService.user.url_type;
+
+        if (this.imageType === 'local') {
+          this.base64 = this.accService.user.profile_picture;
+          this.url = '';
+        } else {
+          this.url = this.accService.user.profile_picture;
+          this.base64 = '';
+        }
+        this.cdr.markForCheck();
+      },
+      (error) => {
+        console.error(error.error.message);
+        this.cdr.markForCheck();
+      }
+    );
     this.cdr.markForCheck();
   }
 
@@ -62,19 +94,45 @@ export class ProfilePage implements OnInit {
     // username hanya disimpan kalau tidak kosong, kalau kosong chip error ditampilkan
     if (this.username != '') {
       this.isEmptyUsername = false;
-      this.accService.changeUsername(this.username);
+      this.accService.changeUsername(this.accService.user.id, this.username).subscribe(
+        (response) => {
+          // console.log(response);
+          alert('Berhasil menyimpan profil');
+        },
+        (error) => {
+          alert('Gagal menyimpan profil: ' + error.error.message);
+        }
+      );
     } else {
       this.isEmptyUsername = true;
     }
 
     // foto profil disesuaikan dengan jenis gambar yang dipilih (local atau external)
     if (this.imageType === 'local') {
-      this.accService.changeProfilePicture(this.base64);
+      this.accService.changeProfilePicture(this.accService.user.id, this.base64, 'local').subscribe(
+        (response) => {
+          // console.log(response);
+          alert('Berhasil menyimpan profil');
+        },
+        (error) => {
+          // console.error(error);
+          alert('Gagal menyimpan profil: ' + error.error.message);
+        }
+      );
     } else if (this.isValid()) {
-      this.accService.changeProfilePicture(this.url);
+      this.accService.changeProfilePicture(this.accService.user.id, this.url, 'external').subscribe(
+        (response) => {
+          // console.log(response);
+          alert('Berhasil menyimpan profil');
+        },
+        (error) => {
+          // console.error(error);
+          alert('Gagal menyimpan profil: ' + error.error.message);
+        }
+      );
     } else {
       // url tidak valid, jadi foto profil yang tersimpan dikosongkan
-      this.accService.changeProfilePicture('');
+      alert('URL foto profil tidak valid, foto profil dikosongkan');
     }
   }
 
