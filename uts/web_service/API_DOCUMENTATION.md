@@ -29,6 +29,7 @@ Dokumentasi ini menjelaskan arsitektur, cara kerja kode, parameter, contoh pengg
    - [6.14 `change_password.php` — Ubah Password User](#614-change_passwordphp--ubah-password-user)
    - [6.15 `change_account.php` — Ubah Profil Akun User](#615-change_accountphp--ubah-profil-akun-user)
    - [6.16 `get_profile.php` — Ambil Data Profil User](#616-get_profilephp--ambil-data-profil-user)
+   - [6.17 `get_category.php` — Ambil Data Kategori](#617-get_categoryphp--ambil-data-kategori)
 7. [Daftar HTTP Status Code](#7-daftar-http-status-code)
 8. [Troubleshooting Umum](#8-troubleshooting-umum)
 
@@ -41,6 +42,7 @@ web_service/
 ├── connection.php          # Class Database untuk koneksi MySQLi
 ├── image_helper.php        # Class ImagePathResolver (simpan base_64 & resolve URL profile/product)
 ├── get_product.php         # Endpoint READ produk (semua / filter / by ID)
+├── get_category.php        # Endpoint READ kategori produk (semua / filter / by ID)
 ├── create_product.php      # Endpoint CREATE produk baru
 ├── update_product.php      # Endpoint UPDATE produk aktif
 ├── delete_product.php      # Endpoint SOFT DELETE produk
@@ -301,6 +303,7 @@ Endpoint lokasi beroperasi pada tabel `location`:
 | `/change_password.php` | `POST`, `PUT` | Mengubah password user setelah verifikasi password lama | JSON Object `{ "result": "success", "message": "..." }` |
 | `/change_account.php` | `POST`, `PUT` | Memperbarui profil akun (`username`, `profile_picture`, `url_type`; mendukung *partial update*) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
 | `/get_profile.php` | `GET` | Mengambil data profil user terbaru berdasarkan `user_id`/`id` atau `username` | JSON Object `{ "result": "success", "data": { ... } }` |
+| `/get_category.php` | `GET` | Mengambil daftar kategori produk (semua / filter pencarian / by ID) | JSON Array `[ { "id": 1, "name": "Makanan" }, ... ]` |
 
 ---
 
@@ -2222,11 +2225,91 @@ getProfile(userId: number): Observable<any> {
 
 ---
 
+### 6.17 `get_category.php` — Ambil Data Kategori
+
+Mengambil daftar kategori produk dari tabel `categories` (`id`, `name`), terurut dari `id` terkecil ke terbesar.
+
+- **URL**: `GET {BASE_URL}/get_category.php`
+- **Content-Type Response**: `application/json; charset=UTF-8`
+
+#### Cara Kerja Kode
+
+1. Memvalidasi parameter query opsional (`$_GET`):
+   - `id`: angka bulat positif -> menambah filter `id = ?` (jika tidak valid -> HTTP `400`).
+   - `search`: teks pencarian -> menambah filter `name LIKE ?`.
+2. Menjalankan prepared statement `SELECT id, name FROM categories [WHERE ...] ORDER BY id ASC`.
+3. Melakukan casting `id` ke `int` dan mengembalikan JSON array (atau `[]` jika tidak ada yang cocok).
+
+#### Parameter yang Diterima (Query String)
+
+| Parameter | Lokasi | Tipe | Wajib | Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | Query (`$_GET`) | `int` | Tidak | Ambil 1 kategori berdasarkan ID (angka bulat positif). |
+| `search` | Query (`$_GET`) | `string` | Tidak | Pencarian parsial nama kategori (`LIKE %search%`). |
+
+#### Contoh Penggunaan
+
+**Menggunakan `curl`:**
+
+```bash
+# Ambil semua kategori
+curl -X GET "http://localhost/simobile/get_category.php"
+
+# Ambil kategori berdasarkan ID
+curl -X GET "http://localhost/simobile/get_category.php?id=1"
+
+# Cari kategori
+curl -X GET "http://localhost/simobile/get_category.php?search=makan"
+```
+
+**Menggunakan Angular / Ionic `HttpClient`:**
+
+```typescript
+getCategories(): Observable<any[]> {
+  return this.http.get<any[]>(`${this.baseUrl}/get_category.php`);
+}
+```
+
+#### Output yang Dihasilkan
+
+**Sukses — HTTP `200 OK`:**
+
+```json
+[
+  { "id": 1, "name": "Makanan" },
+  { "id": 2, "name": "Minuman" },
+  { "id": 3, "name": "Elektronik" },
+  { "id": 4, "name": "Perabotan" },
+  { "id": 5, "name": "Alat Tulis" },
+  { "id": 6, "name": "Obat-obatan" }
+]
+```
+
+**Parameter `id` Tidak Valid — HTTP `400 Bad Request`:**
+
+```json
+{
+  "result": "error",
+  "message": "Parameter id harus berupa angka bulat positif"
+}
+```
+
+**Error Server / SQL — HTTP `500 Internal Server Error`:**
+
+```json
+{
+  "result": "error",
+  "message": "Gagal mengambil data kategori: <detail error>"
+}
+```
+
+---
+
 ## 7. Daftar HTTP Status Code
 
 | Kode | Status | Arti di API Ini |
 | :--- | :--- | :--- |
-| `200` | OK | Permintaan berhasil diproses (termasuk preflight `OPTIONS` dan hasil `get_product.php` / `get_transaction.php` / `get_location.php` berupa array kosong `[]`). |
+| `200` | OK | Permintaan berhasil diproses (termasuk preflight `OPTIONS` dan hasil `get_product.php` / `get_category.php` / `get_transaction.php` / `get_location.php` berupa array kosong `[]`). |
 | `400` | Bad Request | Input tidak lengkap (field wajib kosong), format tidak valid (`url_type`, `tanggal`, `items`/`quantities`, `latitude`/`longitude`, `open_time`/`close_time`, panjang `username`/`password`/`new_password`, atau parameter filter), password baru sama dengan password lama, atau stok produk tidak mencukupi saat `add_transaction.php`. |
 | `401` | Unauthorized | `username` atau `password` salah saat `login.php`, atau `old_password` salah saat `change_password.php`. |
 | `404` | Not Found | Data `user_id`, `product_id`, atau `location.id` tidak ditemukan, atau produk sudah berstatus `is_deleted = 1`. |
