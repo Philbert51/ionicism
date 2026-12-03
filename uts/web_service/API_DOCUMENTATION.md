@@ -25,6 +25,8 @@ Dokumentasi ini menjelaskan arsitektur, cara kerja kode, parameter, contoh pengg
    - [6.11 `add_location.php` — Tambah Lokasi Baru](#611-add_locationphp--tambah-lokasi-baru)
    - [6.12 `update_location.php` — Perbarui Lokasi](#612-update_locationphp--perbarui-lokasi)
    - [6.13 `delete_location.php` — Hapus Lokasi](#613-delete_locationphp--hapus-lokasi)
+   - [6.14 `change_password.php` — Ubah Password User](#614-change_passwordphp--ubah-password-user)
+   - [6.15 `change_account.php` — Ubah Profil Akun User](#615-change_accountphp--ubah-profil-akun-user)
 7. [Daftar HTTP Status Code](#7-daftar-http-status-code)
 8. [Troubleshooting Umum](#8-troubleshooting-umum)
 
@@ -43,6 +45,8 @@ web_service/
 ├── get_transaction.php     # Endpoint READ riwayat transaksi + detail item
 ├── register.php            # Endpoint registrasi akun user baru (password bcrypt)
 ├── login.php               # Endpoint autentikasi login user
+├── change_password.php     # Endpoint ubah password user (verifikasi password lama)
+├── change_account.php      # Endpoint ubah profil akun (username, foto profil, url_type)
 ├── get_dashboard.php       # Endpoint ringkasan metrik dashboard (hari ini & all-time)
 ├── get_location.php        # Endpoint READ lokasi toko (semua / filter / by ID)
 ├── add_location.php        # Endpoint CREATE lokasi toko baru
@@ -105,7 +109,7 @@ flowchart LR
 - **CORS & Preflight (`OPTIONS`)**:
   Setiap endpoint mengirim header `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: *`, `Access-Control-Allow-Methods`, dan `Content-Type: application/json; charset=UTF-8`. Jika browser mengirim *preflight request* `OPTIONS`, server langsung membalas HTTP `200` dan menghentikan eksekusi sebelum membuka koneksi database.
 - **Dukungan Multi-Format Input**:
-  Pada endpoint `POST`/`PUT`/`DELETE` (`create_product.php`, `update_product.php`, `delete_product.php`, `add_transaction.php`, `register.php`, `login.php`, `add_location.php`, `update_location.php`, dan `delete_location.php`), server membaca `$_POST` terlebih dahulu (`application/x-www-form-urlencoded` atau `multipart/form-data` / `FormData`). Jika `$_POST` kosong, server otomatis membaca body mentah dari `php://input` dan mem-parse-nya sebagai JSON (`application/json`). Hal ini membuat API langsung kompatibel dengan `HttpClient.post(url, object)` maupun `HttpClient.post(url, formData)` di Angular/Ionic.
+  Pada endpoint `POST`/`PUT`/`DELETE` (`create_product.php`, `update_product.php`, `delete_product.php`, `add_transaction.php`, `register.php`, `login.php`, `change_password.php`, `change_account.php`, `add_location.php`, `update_location.php`, dan `delete_location.php`), server membaca `$_POST` terlebih dahulu (`application/x-www-form-urlencoded` atau `multipart/form-data` / `FormData`). Jika `$_POST` kosong, server otomatis membaca body mentah dari `php://input` dan mem-parse-nya sebagai JSON (`application/json`). Hal ini membuat API langsung kompatibel dengan `HttpClient.post(url, object)` maupun `HttpClient.post(url, formData)` di Angular/Ionic.
 - **Keamanan SQL Injection**:
   Semua query dengan parameter menggunakan *Prepared Statement* (`$conn->prepare(...)` + `$stmt->bind_param(...)`), tidak pernah menggabungkan input user secara langsung ke string SQL.
 - **Konsep Soft Delete (`is_deleted`)**:
@@ -266,6 +270,8 @@ Endpoint lokasi beroperasi pada tabel `location`:
 | `/add_location.php` | `POST` | Menambahkan lokasi toko baru | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
 | `/update_location.php` | `POST`, `PUT` | Memperbarui data lokasi toko berdasarkan `id` | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
 | `/delete_location.php` | `POST`, `DELETE` | Menghapus data lokasi toko berdasarkan `id` | JSON Object `{ "result": "success", "message": "..." }` |
+| `/change_password.php` | `POST`, `PUT` | Mengubah password user setelah verifikasi password lama | JSON Object `{ "result": "success", "message": "..." }` |
+| `/change_account.php` | `POST`, `PUT` | Memperbarui profil akun (`username`, `profile_picture`, `url_type`; mendukung *partial update*) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
 
 ---
 
@@ -1830,15 +1836,272 @@ this.http.post<any>(`${this.baseUrl}/delete_location.php`, { id: 1 }).subscribe(
 
 ---
 
+### 6.14 `change_password.php` — Ubah Password User
+
+Mengubah password akun user pada tabel `users` setelah memverifikasi kecocokan password lama (`password_verify`), lalu menyimpan password baru dalam bentuk hash (`password_hash`).
+
+- **URL**: `POST {BASE_URL}/change_password.php` *(juga mendukung `PUT` dengan JSON body)*
+- **Content-Type Request**: `application/x-www-form-urlencoded`, `multipart/form-data`, atau `application/json`
+- **Content-Type Response**: `application/json; charset=UTF-8`
+
+#### Cara Kerja Kode
+
+1. Membaca payload dari `$_POST` dengan fallback JSON body dari `php://input`.
+2. Memvalidasi input:
+   - `user_id` (atau alias `id`) wajib angka bulat positif.
+   - `old_password` dan `new_password` wajib diisi (tidak di-`trim`).
+   - Panjang `new_password` minimal `6` karakter.
+   - `new_password` tidak boleh sama dengan `old_password`.
+   - Jika gagal validasi -> HTTP `400`.
+3. Mencari user dengan `SELECT id, password FROM users WHERE id = ? LIMIT 1`; jika tidak ada -> HTTP `404`.
+4. Memverifikasi `old_password` terhadap hash di database memakai `password_verify($oldPassword, $user['password'])`; jika salah -> HTTP `401`.
+5. Meng-hash `new_password` dengan `password_hash($newPassword, PASSWORD_DEFAULT)` lalu memperbarui database:
+   ```sql
+   UPDATE users SET password = ? WHERE id = ?
+   ```
+   dengan tipe binding `"si"`.
+6. Mengembalikan HTTP `200 OK` dengan pesan sukses.
+
+#### Parameter yang Diterima (Body)
+
+| Parameter | Lokasi | Tipe | Wajib | Validasi / Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| `user_id` *(atau `id`)* | Body | `int` | **Ya** | ID user yang akan diubah password-nya (angka bulat positif). |
+| `old_password` | Body | `string` | **Ya** | Password lama saat ini untuk verifikasi. |
+| `new_password` | Body | `string` | **Ya** | Password baru, minimal `6` karakter dan berbeda dari `old_password`. |
+
+#### Contoh Penggunaan
+
+**Menggunakan `curl` (Form URL-Encoded):**
+
+```bash
+curl -X POST "http://localhost/web_service/change_password.php" \
+  -d "user_id=1" \
+  -d "old_password=admin123" \
+  -d "new_password=passwordbaru123"
+```
+
+**Menggunakan `curl` (JSON):**
+
+```bash
+curl -X POST "http://localhost/web_service/change_password.php" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": 1,
+    "old_password": "admin123",
+    "new_password": "passwordbaru123"
+  }'
+```
+
+**Menggunakan Angular / Ionic `HttpClient` (`x-www-form-urlencoded`, sesuai pola `AccountService`):**
+
+```typescript
+changePassword(userId: number, oldPass_: string, newPass_: string): Observable<any> {
+  const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+  const body = new URLSearchParams();
+  body.set('user_id', String(userId));
+  body.set('old_password', oldPass_);
+  body.set('new_password', newPass_);
+  return this.http.post(`${this.baseUrl}/change_password.php`, body.toString(), { headers });
+}
+```
+
+#### Output yang Dihasilkan
+
+**Sukses — HTTP `200 OK`:**
+
+```json
+{
+  "result": "success",
+  "message": "Password berhasil diubah"
+}
+```
+
+**Validasi Gagal — HTTP `400 Bad Request`:**
+
+```json
+{
+  "result": "error",
+  "message": "Password baru minimal terdiri dari 6 karakter"
+}
+```
+
+```json
+{
+  "result": "error",
+  "message": "Password baru tidak boleh sama dengan password lama"
+}
+```
+
+**Password Lama Salah — HTTP `401 Unauthorized`:**
+
+```json
+{
+  "result": "error",
+  "message": "Password lama salah"
+}
+```
+
+**User Tidak Ditemukan — HTTP `404 Not Found`:**
+
+```json
+{
+  "result": "error",
+  "message": "User tidak ditemukan"
+}
+```
+
+**Error Server / SQL — HTTP `500 Internal Server Error`:**
+
+```json
+{
+  "result": "error",
+  "message": "Gagal mengubah password: <detail error>"
+}
+```
+
+---
+
+### 6.15 `change_account.php` — Ubah Profil Akun User
+
+Memperbarui data profil akun (`username`, `profile_picture`, dan/atau `url_type`) pada tabel `users`. Mendukung pembaruan penuh maupun **partial update** (field yang tidak dikirim akan mempertahankan nilai lama di database).
+
+- **URL**: `POST {BASE_URL}/change_account.php` *(juga mendukung `PUT` dengan JSON body)*
+- **Content-Type Request**: `application/x-www-form-urlencoded`, `multipart/form-data`, atau `application/json`
+- **Content-Type Response**: `application/json; charset=UTF-8`
+
+#### Cara Kerja Kode
+
+1. Membaca payload dari `$_POST` dengan fallback JSON body dari `php://input`.
+2. Memvalidasi input:
+   - `user_id` (atau alias `id`) wajib berupa angka bulat positif.
+   - Minimal satu dari field `username`, `profile_picture`, atau `url_type` harus dikirim dalam request.
+   - Jika `username` dikirim -> tidak boleh kosong dan panjangnya harus `3`–`100` karakter.
+   - Jika `url_type` dikirim -> harus bernilai `'local'` atau `'external'`.
+   - Jika `profile_picture` dikirim sebagai string kosong `""` -> foto profil akan dikosongkan.
+   - Jika gagal validasi -> HTTP `400`.
+3. Mengambil data user saat ini dengan `SELECT id, username, profile_picture, url_type FROM users WHERE id = ? LIMIT 1`; jika tidak ditemukan -> HTTP `404`.
+4. Menggabungkan nilai field yang dikirim dengan nilai lama (*partial update*).
+5. Jika `username` berubah, mengecek keunikan terhadap user lain (`SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1`). Jika sudah dipakai user lain -> HTTP `409 Conflict` (juga menangani race condition kode error SQL `1062`).
+6. Menyimpan perubahan via prepared statement:
+   ```sql
+   UPDATE users SET username = ?, profile_picture = ?, url_type = ? WHERE id = ?
+   ```
+   dengan tipe binding `"sssi"`.
+7. Mengembalikan HTTP `200 OK` berisi objek `data` user terbaru (tanpa field `password`, langsung cocok untuk `accountService.setUser(res.data)`).
+
+#### Parameter yang Diterima (Body)
+
+| Parameter | Lokasi | Tipe | Wajib | Validasi / Keterangan |
+| :--- | :--- | :--- | :--- | :--- |
+| `user_id` *(atau `id`)* | Body | `int` | **Ya** | ID user yang akan diperbarui (angka bulat positif). |
+| `username` | Body | `string` | Opsional* | Unik, `3`–`100` karakter. Tidak boleh kosong jika dikirim. |
+| `profile_picture` | Body | `string` | Opsional* | URL eksternal atau path lokal foto profil (kirim `""` untuk menghapus foto profil). |
+| `url_type` | Body | `string` | Opsional* | Hanya menerima `"local"` atau `"external"`. |
+
+*\*Minimal satu di antara `username`, `profile_picture`, atau `url_type` harus dikirim.*
+
+#### Contoh Penggunaan
+
+**Menggunakan `curl` (Form URL-Encoded — update penuh):**
+
+```bash
+curl -X POST "http://localhost/web_service/change_account.php" \
+  -d "user_id=1" \
+  -d "username=admin_toko" \
+  -d "profile_picture=https://example.com/avatar.jpg" \
+  -d "url_type=external"
+```
+
+**Menggunakan `curl` (JSON — partial update hanya username):**
+
+```bash
+curl -X POST "http://localhost/web_service/change_account.php" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "user_id": 1,
+    "username": "admin_toko"
+  }'
+```
+
+**Menggunakan Angular / Ionic `HttpClient` (`x-www-form-urlencoded`, sesuai pola `AccountService`):**
+
+```typescript
+changeAccount(userId: number, username: string, profilePicture: string, urlType: string = 'external'): Observable<any> {
+  const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+  const body = new URLSearchParams();
+  body.set('user_id', String(userId));
+  body.set('username', username);
+  body.set('profile_picture', profilePicture);
+  body.set('url_type', urlType);
+  return this.http.post(`${this.baseUrl}/change_account.php`, body.toString(), { headers });
+}
+```
+
+#### Output yang Dihasilkan
+
+**Sukses — HTTP `200 OK`:**
+
+```json
+{
+  "result": "success",
+  "message": "Profil akun berhasil diperbarui",
+  "data": {
+    "id": 1,
+    "username": "admin_toko",
+    "profile_picture": "https://example.com/avatar.jpg",
+    "url_type": "external"
+  }
+}
+```
+
+**Validasi Gagal — HTTP `400 Bad Request`:**
+
+```json
+{
+  "result": "error",
+  "message": "Username harus terdiri dari 3 sampai 100 karakter"
+}
+```
+
+**User Tidak Ditemukan — HTTP `404 Not Found`:**
+
+```json
+{
+  "result": "error",
+  "message": "User tidak ditemukan"
+}
+```
+
+**Username Sudah Dipakai User Lain — HTTP `409 Conflict`:**
+
+```json
+{
+  "result": "error",
+  "message": "Username sudah digunakan"
+}
+```
+
+**Error Server / SQL — HTTP `500 Internal Server Error`:**
+
+```json
+{
+  "result": "error",
+  "message": "Gagal memperbarui profil akun: <detail error>"
+}
+```
+
+---
+
 ## 7. Daftar HTTP Status Code
 
 | Kode | Status | Arti di API Ini |
 | :--- | :--- | :--- |
 | `200` | OK | Permintaan berhasil diproses (termasuk preflight `OPTIONS` dan hasil `get_product.php` / `get_transaction.php` / `get_location.php` berupa array kosong `[]`). |
-| `400` | Bad Request | Input tidak lengkap (field wajib kosong), format tidak valid (`url_type`, `tanggal`, `items`/`quantities`, `latitude`/`longitude`, `open_time`/`close_time`, panjang `username`/`password`, atau parameter filter), atau stok produk tidak mencukupi saat `add_transaction.php`. |
-| `401` | Unauthorized | `username` atau `password` salah saat memanggil `login.php`. |
+| `400` | Bad Request | Input tidak lengkap (field wajib kosong), format tidak valid (`url_type`, `tanggal`, `items`/`quantities`, `latitude`/`longitude`, `open_time`/`close_time`, panjang `username`/`password`/`new_password`, atau parameter filter), password baru sama dengan password lama, atau stok produk tidak mencukupi saat `add_transaction.php`. |
+| `401` | Unauthorized | `username` atau `password` salah saat `login.php`, atau `old_password` salah saat `change_password.php`. |
 | `404` | Not Found | Data `user_id`, `product_id`, atau `location.id` tidak ditemukan, atau produk sudah berstatus `is_deleted = 1`. |
-| `409` | Conflict | `username` yang didaftarkan melalui `register.php` sudah digunakan oleh user lain. |
+| `409` | Conflict | `username` yang didaftarkan melalui `register.php` atau diubah melalui `change_account.php` sudah digunakan oleh user lain. |
 | `500` | Internal Server Error | Gagal terhubung ke database atau terjadi kesalahan SQL (misalnya pelanggaran Foreign Key `category_id`). |
 
 ---

@@ -55,12 +55,16 @@ export class LoginPage implements OnInit {
 
   // memeriksa username dan password lewat account service, kalau cocok pindah ke dashboard, kalau tidak tampilkan peringatan
   login() {
-    if (this.accountService.checkLogin(this.username, this.password)) {
-      // login berhasil, pindah ke dashboard
-      this.router.navigate(['/dashboard']);
-    } else {
-      // login gagal, pengguna tetap di halaman login
-      alert('Invalid username or password');
-    }
+    this.accountService.checkLogin(this.username, this.password).subscribe(
+      (response) => {
+        // console.log(response);
+        this.accountService.isLogin = true;
+        this.accountService.user = response.data;
+        this.router.navigate(['/dashboard']);
+      },
+      (error) => {
+        console.error(error);
+      }
+    );
   }
 }

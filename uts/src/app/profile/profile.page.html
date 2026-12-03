@@ -34,19 +34,27 @@
     <ion-label class="judul">Profile</ion-label>
     <ion-card class="profile-card">
       <ion-card-content>
-        <ion-label class="input-field-label">Image URL</ion-label>
-        <div class="input-group">
-          <ion-item lines="none" class="custom-input">
-            <ion-icon name="image-outline" slot="start"></ion-icon>
-            <ion-textarea placeholder="Profile Image URL" [autoGrow]="true" [(ngModel)]="url"></ion-textarea>
-          </ion-item>
-        </div>
-
         <ion-label class="input-field-label">Username</ion-label>
         <div class="input-group">
           <ion-item lines="none" class="custom-input">
             <ion-icon name="person-outline" slot="start"></ion-icon>
             <ion-input type="text" placeholder="Username" [(ngModel)]="username"></ion-input>
+          </ion-item>
+        </div>
+
+        <ion-label class="input-field-label">Image Type</ion-label>
+        <div class="input-group">
+          <ion-radio-group [ngModel]="imageType">
+            <ion-radio class="radio-top" value="external" justify="start" labelPlacement="end">URL</ion-radio>
+            <ion-radio value="local" justify="start" labelPlacement="end">Camera</ion-radio>
+          </ion-radio-group>
+        </div>
+
+        <ion-label class="input-field-label">Image URL</ion-label>
+        <div class="input-group">
+          <ion-item lines="none" class="custom-input">
+            <ion-icon name="image-outline" slot="start"></ion-icon>
+            <ion-textarea placeholder="Profile Image URL" [autoGrow]="true" [(ngModel)]="url"></ion-textarea>
           </ion-item>
         </div>
 
@@ -88,10 +96,9 @@
           </ion-item>
         </div>
 
-        <ion-chip *ngIf="isIncorrect" class="error-chip"><ion-text><ion-icon class="center"
-              name="close"></ion-icon>Incorrect Password</ion-text></ion-chip>
-        <ion-chip *ngIf="newPassword != confirmPassword" class="error-chip"><ion-text><ion-icon class="center"
-              name="close"></ion-icon>Password does not match</ion-text></ion-chip>
+        <ion-chip *ngIf="isError" class="error-chip"><ion-text><ion-icon class="center"
+              name="close"></ion-icon>{{errormsg}}</ion-text>
+        </ion-chip>
 
         <ion-button expand="block" shape="round" class="profile-btn" (click)="changePassword()">
           Change password
