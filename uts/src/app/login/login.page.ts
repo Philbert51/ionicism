@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AccountService } from '../account-service';
 import { AnimationController } from "@ionic/angular";
+import { ChangeDetectorRef } from '@angular/core';
 
 // halaman login, kartu login dan judulnya muncul dengan animasi
 @Component({
@@ -15,10 +16,11 @@ export class LoginPage implements OnInit {
   password = ''; // teks password yang diketik, terhubung dua arah ke input
 
   // angular memberikan router, account service, dan pembuat animasi dari ionic yang dipakai bersama
-  constructor(private router: Router, private accountService: AccountService, public animCtrl : AnimationController) { }
+  constructor(private router: Router, private accountService: AccountService, public animCtrl : AnimationController, private cdr: ChangeDetectorRef) { }
 
   // kosong, tidak ada yang perlu disiapkan saat halaman dibuat
   ngOnInit() {
+    this.cdr.detectChanges();
   }
 
   // jalan setiap kali halaman login ditampilkan, memutar animasi masuk
@@ -40,6 +42,7 @@ export class LoginPage implements OnInit {
       this.animCtrl.create().addElement(headerText).duration(500).fromTo("transform", "translateY(70px)", "translateY(0)").easing("ease-out").play()
     });
     //</animations>
+    this.cdr.detectChanges();
   }
 
   // jalan sebelum halaman ditinggalkan, kartu dan judul dibuat transparan lagi

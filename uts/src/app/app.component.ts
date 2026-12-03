@@ -18,7 +18,7 @@ export class AppComponent {
   // theme menyimpan pilihan mode gelap, account service dan router dipakai saat logout
   constructor(
     public theme: Theme,
-    private accountService: AccountService,
+    public accountService: AccountService,
     private router: Router,
     private cdr: ChangeDetectorRef,
   ) {
@@ -273,32 +273,15 @@ export class AppComponent {
   };
 
   // dijalankan sekali saat komponen dibuat, saat ini kosong
-  ngOnInit() {}
-
-  login() {
-    // this.accountService
-    //   .login(this.username, this.password)
-    //   .subscribe((response: any) => {
-    //     if (response.result === 'success') {
-    //       alert('success');
-    //       this.fullname = response.fullname;
-    //       localStorage.setItem('app_username', this.username);
-    //       localStorage.setItem('app_fullname', this.fullname);
-    //       this.cdr.markForCheck();
-    //     } else {
-    //       alert(response.message);
-    //     }
-    //   });
+  ngOnInit() {
+    this.isUserLoggedIn = localStorage.getItem('loggedInUserId') !== null;
   }
+
+  isUserLoggedIn = false;
+  // true kalau sudah login, false kalau belum login
+
   logout() {
-    this.username = '';
-    this.fullname = '';
-    localStorage.removeItem('app_username');
-    localStorage.removeItem('app_fullname');
-
-    // ubah status login menjadi false
     this.accountService.logout();
-
     // pindah ke halaman login
     this.router.navigate(['/login']);
   }

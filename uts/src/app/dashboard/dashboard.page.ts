@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { TransactionService } from '../transaction-service';
 import { ProductService } from '../product-service';
 import { Router } from '@angular/router';
+import { ChangeDetectorRef } from '@angular/core';
 import { AccountService } from '../account-service';
 
 // halaman dashboard, menampilkan ringkasan penjualan hari ini dan produk terlaris
@@ -29,13 +30,14 @@ export class DashboardPage implements OnInit {
   username: string = ''; // nama pengguna yang login, diisi di constructor dari account service
 
   // angular memberikan service dan router yang dipakai bersama, nama pengguna langsung diambil di sini
-  constructor(private transactionservice: TransactionService, private productservice: ProductService, private router: Router, private accountService: AccountService) {
+  constructor(private transactionservice: TransactionService, private productservice: ProductService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef) {
     this.username = this.accountService.getUsername();
   }
 
   // jalan sekali saat halaman dibuat karena ionic menyimpan halaman di cache, tombol refresh memanggil fungsi ini lagi untuk memuat ulang data
   ngOnInit() {
     this.refreshData();
+    this.cdr.detectChanges();
   }
 
   // mengisi ulang semua data dashboard dari service

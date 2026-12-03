@@ -105,5 +105,6 @@ export class AccountService {
   // keluar dengan menjadikan status login false, halaman yang memeriksa status ini akan mengarahkan kembali ke login
   logout() {
     this.isLogin = false;
+    localStorage.removeItem('loggedInUserId');
   }
 }
