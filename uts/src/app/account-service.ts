@@ -6,9 +6,8 @@ import { Observable } from 'rxjs';
 @Service()
 export class AccountService {
   user = { // data akun yang sedang dipakai, hanya tersimpan di memori
-    id: 0,
+    id: 1,
     username: 'admin',
-    password: 'admin123',
     url_type: "external",
     profile_picture:
       'https://images.alodokter.com/dk0z4ums3/image/upload/v1661753020/attached_image/inilah-cara-merawat-anak-kucing-yang-tepat.jpg',
@@ -37,17 +36,25 @@ export class AccountService {
   }
 
   // mengganti password kalau password lama benar, mengembalikan true kalau berhasil
-  changePassword(userId: number, oldPass_: string, newPass_: string): boolean {
+  changePassword(userId: number, oldPass_: string, newPass_: string): Observable<any> {
     // password lama harus sama dengan password yang tersimpan
-    if (
-      this.user.password == oldPass_
-    ) {
-      this.user.password = newPass_;
-      alert("Password berhasil diubah!")
-      return true;
-    } else {
-      return false;
-    }
+    // if (
+    //   this.user.password == oldPass_
+    // ) {
+    //   this.user.password = newPass_;
+    //   alert("Password berhasil diubah!")
+    //   return true;
+    // } else {
+    //   return false;
+    // }
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    body.set('user_id', userId.toString());
+    body.set('old_password', oldPass_);
+    body.set('new_password', newPass_);
+    const urlEncodedData = body.toString();
+
+    return this.http.post("http://70.153.25.84/simobile/change_password.php", urlEncodedData, { headers });
   }
 
   // mengganti username akun

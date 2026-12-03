@@ -71,35 +71,42 @@ export class ProfilePage implements OnInit {
 
   // mengganti password, password baru dan konfirmasi harus sama lalu password lama diperiksa oleh account service
   changePassword() {
-    // this.accService
-    //   .changePassword(
-    //     this.accService.user.id,
-    //     this.oldPassword,
-    //     this.newPassword,
-    //   )
-    //   .subscribe(
-    //     (response: any) => {
-    //       // password lama benar, jadi chip error disembunyikan
-    //       this.isError = false;
-    //       this.cdr.markForCheck();
-    //       this.oldPassword = '';
-    //       this.newPassword = '';
-    //       this.confirmPassword = '';
-    //       alert('Berhasil mengganti password');
-    //     },
-    //     (error) => {
-    //       // password lama salah, jadi chip error ditampilkan
-    //       this.isError = true;
-    //       if (
-    //         error.error.message ==
-    //         'Field user_id, old_password, dan new_password wajib diisi'
-    //       ) {
-    //         this.errormsg = 'Mohon isi semua field';
-    //       } else {
-    //         this.errormsg = error.error.message;
-    //       }
-    //       this.cdr.markForCheck();
-    //     },
-    //   );
+    if (this.newPassword != this.confirmPassword) {
+      this.isError = true;
+      this.errormsg = 'Password baru dan konfirmasi tidak sama';
+      this.cdr.markForCheck();
+      return;
+    }
+    
+    this.accService
+      .changePassword(
+        this.accService.user.id,
+        this.oldPassword,
+        this.newPassword,
+      )
+      .subscribe(
+        (response: any) => {
+          // password lama benar, jadi chip error disembunyikan
+          this.isError = false;
+          this.cdr.markForCheck();
+          this.oldPassword = '';
+          this.newPassword = '';
+          this.confirmPassword = '';
+          alert('Berhasil mengganti password');
+        },
+        (error) => {
+          // password lama salah, jadi chip error ditampilkan
+          this.isError = true;
+          if (
+            error.error.message ==
+            'Field user_id, old_password, dan new_password wajib diisi'
+          ) {
+            this.errormsg = 'Mohon isi semua field';
+          } else {
+            this.errormsg = error.error.message;
+          }
+          this.cdr.markForCheck();
+        },
+      );
   }
 }
