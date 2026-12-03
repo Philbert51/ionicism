@@ -32,13 +32,12 @@
     </ion-content>
   </ion-menu>
 
-  <ion-router-outlet id="main-content"></ion-router-outlet>
-
     <div class="ion-page" id="main-content">
       <div style="position: relative; flex: 1;">
         <ion-router-outlet></ion-router-outlet>
       </div>
     
+      <!-- ion footer pengganti ion tabs agar tidak konflik -->
       <ion-footer *ngIf="accountService.isLogin">
         <ion-tab-bar>
           <ion-tab-button routerLink="/dashboard" routerLinkActive="tab-selected">
