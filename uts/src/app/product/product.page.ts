@@ -111,6 +111,7 @@ export class ProductPage implements OnInit {
       animation.play().then(() => {
         this.productService.deleteProduct(id).subscribe(
           (response) => {
+            // console.log(response);
             alert('Data Berhasil Dihapus!');
             this.loadProducts();
             deletedCard.remove();
