@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { AccountService } from '../account-service';
 import { ChangeDetectorRef } from '@angular/core';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+
 
 // halaman profil, untuk mengganti foto profil, username, dan password
 @Component({
@@ -17,7 +19,7 @@ export class ProfilePage implements OnInit {
 
   imageType: string = 'external'; // tipe gambar, bisa "external" atau "local", diisi dari account service dan terhubung dua arah ke radio button
   url: string = ''; // url foto profil, diisi dari account service dan terhubung dua arah ke textarea
-
+  base64: string = ''; // base64 string of the captured image
   isError: boolean = false; // true kalau ada error saat mengganti password, memunculkan chip error
   errormsg: string = ''; // pesan error yang ditampilkan di chip error, diisi saat ada error
 
@@ -32,9 +34,15 @@ export class ProfilePage implements OnInit {
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   ngOnInit() {
     // ambil url foto dan username yang tersimpan untuk mengisi form
-    this.url = this.accService.user.profile_picture;
     this.username = this.accService.user.username;
     this.imageType = this.accService.user.url_type;
+    if (this.imageType === 'local') {
+      this.base64 = this.accService.user.profile_picture;
+      this.url = '';
+    } else {
+      this.url = this.accService.user.profile_picture;
+      this.base64 = '';
+    }
     this.cdr.markForCheck();
   }
 
@@ -59,15 +67,28 @@ export class ProfilePage implements OnInit {
       this.isEmptyUsername = true;
     }
 
-    // foto profil hanya disimpan kalau url valid, kalau tidak valid foto dikosongkan
-    // does not check if profile picture is empty
-    if (this.isValid()) {
+    // foto profil disesuaikan dengan jenis gambar yang dipilih (local atau external)
+    if (this.imageType === 'local') {
+      this.accService.changeProfilePicture(this.base64);
+    } else if (this.isValid()) {
       this.accService.changeProfilePicture(this.url);
     } else {
       // url tidak valid, jadi foto profil yang tersimpan dikosongkan
       this.accService.changeProfilePicture('');
     }
   }
+
+  async captureImage() {
+    const image = await Camera.getPhoto({
+      quality: 50,
+      resultType: CameraResultType.Base64,
+      source: CameraSource.Camera,
+    });
+    const base64Image = 'data:image/png;base64,' + image.base64String;
+    this.base64 = base64Image;
+    this.cdr.markForCheck();
+  }
+
 
   // mengganti password, password baru dan konfirmasi harus sama lalu password lama diperiksa oleh account service
   changePassword() {
@@ -77,7 +98,7 @@ export class ProfilePage implements OnInit {
       this.cdr.markForCheck();
       return;
     }
-    
+
     this.accService
       .changePassword(
         this.accService.user.id,

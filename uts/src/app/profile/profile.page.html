@@ -17,16 +17,24 @@
 
   <div class="profile-container">
     <!--src is from url for live update to see the profile picture change in real time -->
-    <div class="profile-picture-container" *ngIf="url != '' && isValid()">
+    <div class="profile-picture-container" *ngIf="imageType == 'external' && url != '' && isValid()">
       <ion-avatar class="profile-picture">
         <ion-img [src]="url" alt="user profile picture">
         </ion-img>
       </ion-avatar>
     </div>
 
-    <div class="profile-picture-container" *ngIf="url == '' || !isValid()">
+    <div class="profile-picture-container" *ngIf="imageType == 'local' && base64 != ''">
       <ion-avatar class="profile-picture">
-        <ion-img [src]="'https://ubaya.cloud/no_image.jpg'" alt="user profile picture">
+        <ion-img [src]="base64" alt="user profile picture">
+        </ion-img>
+      </ion-avatar>
+    </div>
+
+    <div class="profile-picture-container"
+      *ngIf="(imageType == 'external' && (url == '' || !isValid())) || (imageType == 'local' && base64 == '')">
+      <ion-avatar class="profile-picture">
+        <ion-img [src]="'https://ubaya.fun/no_image.jpg'" alt="user profile picture">
         </ion-img>
       </ion-avatar>
     </div>
@@ -43,15 +51,25 @@
         </div>
 
         <ion-label class="input-field-label">Image Type</ion-label>
+
         <div class="input-group">
-          <ion-radio-group [ngModel]="imageType">
-            <ion-radio class="radio-top" value="external" justify="start" labelPlacement="end">URL</ion-radio>
-            <ion-radio value="local" justify="start" labelPlacement="end">Camera</ion-radio>
+          <ion-radio-group [(ngModel)]="imageType">
+            <ion-radio class="radio-top" value="external" justify="start" labelPlacement="end">
+              URL
+            </ion-radio>
+            <ion-radio value="local" justify="start" labelPlacement="end">
+              Camera
+            </ion-radio>
           </ion-radio-group>
+
+          <ion-button *ngIf="imageType == 'local'" expand="block" shape="round" class="profile-btn"
+            (click)="captureImage()" color='secondary'>
+            Take Picture
+          </ion-button>
         </div>
 
-        <ion-label class="input-field-label">Image URL</ion-label>
-        <div class="input-group">
+        <div class="input-group" *ngIf="imageType == 'external'">
+          <ion-label class="input-field-label">Image URL</ion-label>
           <ion-item lines="none" class="custom-input">
             <ion-icon name="image-outline" slot="start"></ion-icon>
             <ion-textarea placeholder="Profile Image URL" [autoGrow]="true" [(ngModel)]="url"></ion-textarea>
@@ -60,7 +78,7 @@
 
         <ion-chip *ngIf="isEmptyUsername" class="error-chip"><ion-text><ion-icon class="center"
               name="close"></ion-icon>Username is empty!</ion-text></ion-chip>
-        <ion-chip *ngIf="!isValid()" class="error-chip"><ion-text><ion-icon class="center"
+        <ion-chip *ngIf="imageType == 'external' && !isValid()" class="error-chip"><ion-text><ion-icon class="center"
               name="close"></ion-icon>Invalid Image URL!</ion-text></ion-chip>
 
         <ion-button expand="block" shape="round" class="profile-btn" (click)="saveProfile()">

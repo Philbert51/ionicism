@@ -14,8 +14,8 @@
       [disabled]="isCartEmpty()">
       <ion-icon slot="start" name="cart"></ion-icon>
       Lihat Keranjang</ion-button>
-    <ion-input class="search-box" (keyup)="searchProduct()" expand="block" fill="outline" labelPlacement="floating" type="text"
-      placeholder="Cari produk..." label="Cari produk..." [(ngModel)]="searchQuery"></ion-input>
+    <ion-input class="search-box" (keyup)="searchProduct()" expand="block" fill="outline" labelPlacement="floating"
+      type="text" placeholder="Cari produk..." label="Cari produk..." [(ngModel)]="searchQuery"></ion-input>
   </div>
 </ion-header>
 
@@ -41,7 +41,7 @@
               <ion-img [src]="product.imageUrl" alt="{{ product.name }}" class="img-kotak"></ion-img>
             </div>
             <div *ngIf="product.imageUrl === ''">
-              <img src="https://ubaya.cloud/no_image.jpg" alt="{{ product.name }}" class="img-kotak">
+              <img src="https://ubaya.fun/no_image.jpg" alt="{{ product.name }}" class="img-kotak">
             </div>
           </ion-col>
           <ion-col class="ion-align-self-center">

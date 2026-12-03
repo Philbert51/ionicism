@@ -24,8 +24,10 @@
     <ion-card class="card-style">
       <div>
         <ion-item>
-          <ion-img *ngIf="detailProducts[i].imageUrl != ''" [src]="detailProducts[i].imageUrl" class="img-box"></ion-img>
-          <ion-img *ngIf="detailProducts[i].imageUrl == ''" src="https://ubaya.cloud/no_image.jpg" class="img-box"></ion-img>
+          <ion-img *ngIf="detailProducts[i].imageUrl != ''" [src]="detailProducts[i].imageUrl"
+            class="img-box"></ion-img>
+          <ion-img *ngIf="detailProducts[i].imageUrl == ''" src="https://ubaya.fun/no_image.jpg"
+            class="img-box"></ion-img>
           <div>
             <h1>{{detailProducts[i].name}}</h1>
             <ion-label>Jumlah: {{produk.quantity}}</ion-label>
@@ -35,11 +37,11 @@
         <ion-row class="buttonQuantity">
           <ion-button (click)="min(produk.id)" [disabled]="isOne(produk.id)">
             <ion-icon name="remove-outline"></ion-icon>
-            </ion-button>
-            <ion-button (click)="plus(produk.id)" [disabled]="isMaxed(produk.id)">
-              <ion-icon name="add-outline"></ion-icon>
-            </ion-button>
-            <ion-button (click)="removeProduk(produk.id)">REMOVE</ion-button>
+          </ion-button>
+          <ion-button (click)="plus(produk.id)" [disabled]="isMaxed(produk.id)">
+            <ion-icon name="add-outline"></ion-icon>
+          </ion-button>
+          <ion-button (click)="removeProduk(produk.id)">REMOVE</ion-button>
         </ion-row>
 
       </div>

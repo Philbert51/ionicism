@@ -19,7 +19,9 @@
   <div *ngIf="adaData">
     <ion-list lines="none">
       <ion-item lines="full">
-        <ion-text color="primary"><h3>{{ formatDate(transaction.tanggal) }}</h3></ion-text>
+        <ion-text color="primary">
+          <h3>{{ formatDate(transaction.tanggal) }}</h3>
+        </ion-text>
       </ion-item>
       <ion-item>
         <ion-label><b>{{ transaction.produk.length }} Produk:</b></ion-label>
@@ -30,7 +32,7 @@
       <ion-item lines="none">
         <ion-img *ngIf="productDetail[i].imageUrl != ''" [src]="productDetail[i].imageUrl" class="img-box"></ion-img>
 
-        <ion-img *ngIf="productDetail[i].imageUrl == ''" src="https://ubaya.cloud/no_image.jpg" class="img-box"></ion-img>
+        <ion-img *ngIf="productDetail[i].imageUrl == ''" src="https://ubaya.fun/no_image.jpg" class="img-box"></ion-img>
         <div>
           <ion-label><b>{{ productDetail[i].name }}</b></ion-label>
           <ion-label>Harga Beli: Rp {{ item.purchasePrice | number }}</ion-label>
