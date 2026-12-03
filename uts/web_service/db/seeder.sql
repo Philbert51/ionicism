@@ -17,7 +17,7 @@ INSERT INTO categories (id, name) VALUES
 (6, 'Obat-obatan');
 
 -- Daftar produk
-INSERT INTO products (id, name, description, stock, selling_price, purchase_price, image_url, url_type, category_id, is_deleted) VALUES
+INSERT INTO products (id, name, description, stock, sellingPrice, purchasePrice, imageUrl, urlType, kategori, isDeleted) VALUES
 (1, 'Indomie Mie Goreng', 'Mie instan goreng Indonesia.', 45, 3500, 2800, 'https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full//93/MTA-2583228/indomie_indomie-goreng-mie-instan--85g--_full02.jpg', 'external', 1, 0),
 (2, 'Roti Aoka Rasa Coklat', 'Roti lembut isi krim coklat.', 20, 3000, 2200, 'https://down-id.img.susercontent.com/file/sg-11134201-7qvf1-lghiehxa486se8', 'external', 1, 0),
 (3, 'Biskuit Roma Kelapa', 'Biskuit rasa kelapa asli, cocok untuk teman teh.', 0, 12000, 10500, 'https://id-live-01.slatic.net/p/8293784b0b00699ae5fd4d864fcd5fb8.jpg', 'external', 1, 0),

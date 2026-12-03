@@ -3,6 +3,7 @@ import { ProductService } from '../product-service';
 import { Router } from '@angular/router';
 import { AccountService } from '../account-service';
 import { AnimationController } from "@ionic/angular";
+import { ChangeDetectorRef } from '@angular/core';
 
 // halaman daftar produk dengan pencarian dan tombol hapus
 @Component({
@@ -22,8 +23,11 @@ export class ProductPage implements OnInit {
     private productService: ProductService,
     private router: Router,
     private accountService: AccountService,
-    private animCtrl: AnimationController
-  ) {}
+    private animCtrl: AnimationController,
+    private cdr: ChangeDetectorRef
+  ) {
+    
+  }
 
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   ngOnInit() {
@@ -31,25 +35,42 @@ export class ProductPage implements OnInit {
     // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
     if (this.accountService.isLogin == false) {
       this.router.navigate(['/login']);
+      return;
     }
 
-    // isinya adalah referensi ke array milik service, bukan salinan, produk yang sudah terhapus tetap ada di dalamnya dan disembunyikan oleh layar
-    this.products = this.productService.product;
-
-    // simpan daftar lengkap untuk mengembalikan tampilan saat pencarian dikosongkan
-    this.originalProductList = this.productService.product;
-
-    // hitung produk yang belum terhapus
-    this.productsLength = this.productService.getNotDeletedProductCount();
+    this.productService.getAllCategory().subscribe(
+      (response) => {
+        // console.log(response);
+        this.productService.kategori = response as any[];
+      },
+      (error) => {
+        console.error(error.error.message);
+      }
+    );
   }
 
-  // jalan setiap kali halaman ditampilkan lagi, dipakai untuk memeriksa login di setiap kunjungan
-  // peringatan: jumlah produk tidak dihitung ulang di sini, hanya di ngoninit dan saat menghapus
-  ionViewDidEnter() {
+  ionViewWillEnter() {
     // kalau belum login, arahkan ke halaman login
     if (this.accountService.isLogin == false) {
       this.router.navigate(['/login']);
+      return;
     }
+    this.loadProducts();
+  }
+
+  loadProducts() {
+    this.productService.getAllProduct().subscribe(
+      (response) => {
+        this.productService.product = response as any[];
+        this.originalProductList = this.productService.product;
+        this.products = this.productService.product; // <-- langsung isi variabel untuk *ngFor
+        this.productsLength = this.getNotDeletedProductCount();
+        this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
+      },
+      (error) => {
+        console.error(error.error?.message || error);
+      }
+    );
   }
 
   // dipanggil setiap tombol dilepas di kotak pencarian, daftar produk langsung disaring
@@ -61,11 +82,19 @@ export class ProductPage implements OnInit {
       // ada teks pencarian, jadi tampilkan hanya produk yang namanya cocok
       this.products = this.productService.searchProduct(this.searchQuery);
     }
+    this.productsLength = this.getNotDeletedProductCount();
+    this.cdr.markForCheck();
   }
 
-  // mengembalikan jumlah produk yang belum terhapus langsung dari service
-  getProductCount(): number {
-    return this.productService.getNotDeletedProductCount();
+  getNotDeletedProductCount(): number {
+    let count = 0; // jumlah produk yang masih aktif, mulai dari nol
+    for (let i = 0; i < this.products.length; i++) {
+      // hanya produk yang belum terhapus yang dihitung
+      if (this.products[i].isDeleted === false) {
+        count++;
+      }
+    }
+    return count;
   }
 
   // menghapus produk setelah pengguna setuju
@@ -80,10 +109,16 @@ export class ProductPage implements OnInit {
       // kurangi jumlah yang tampil karena produk akan ditandai terhapus
       this.productsLength--;
       animation.play().then(() => {
-        this.productService.deleteProduct(id);
-        this.products = this.productService.product;
-        this.originalProductList = this.productService.product;
-        deletedCard.remove();
+        this.productService.deleteProduct(id).subscribe(
+          (response) => {
+            alert('Data Berhasil Dihapus!');
+            this.loadProducts();
+            deletedCard.remove();
+          },
+          (error) => {
+            console.error(error.error.message);
+          }
+        )
       });
     }
   }

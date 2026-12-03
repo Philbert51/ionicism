@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { ProductService } from '../../product-service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AccountService } from '../../account-service';
-
+import { ChangeDetectorRef } from '@angular/core';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 // halaman untuk mengubah data produk yang sudah ada
 @Component({
   selector: 'app-edit',
@@ -16,7 +17,8 @@ export class EditPage implements OnInit {
     private productService: ProductService,
     private route: ActivatedRoute,
     private router: Router,
-    private accountService: AccountService
+    private accountService: AccountService,
+    private cdr: ChangeDetectorRef
   ) { }
 
   editId: number = 0; // id produk yang sedang diedit, diisi dari parameter rute
@@ -25,7 +27,11 @@ export class EditPage implements OnInit {
   hargaBeli: number = 0; // harga beli produk
   hargaJual: number = 0; // harga jual produk
   stock: number = 0; // stok produk
+
   imageUrl: string = ''; // alamat gambar produk, boleh dikosongkan
+  imageType: string = 'external'; // tipe gambar, bisa "external" atau "local", diisi dari account service dan terhubung dua arah ke radio button
+  base64: string = ''; // base64 string of the captured image
+
   deskripsi: string = ''; // deskripsi produk
 
   selectedKategori: number = -1; // id kategori yang dipilih, minus satu berarti belum dipilih
@@ -75,31 +81,51 @@ export class EditPage implements OnInit {
     // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
     if (!this.accountService.isLogin) {
       this.router.navigate(['/login']);
+      return;
     }
 
-    // ambil referensi daftar kategori dari service
-    this.kategoriList = this.productService.kategori;
-
-    // params langsung memberi nilai saat disubscribe, jadi isi di dalamnya langsung berjalan
-    this.route.params.subscribe((params) => {
-      // nilai dari url berupa string walaupun editid dideklarasikan sebagai number
-      this.editId = params['id'];
-
-      const product = this.productService.getProductById(this.editId); // produk yang diedit, null kalau id tidak ditemukan
-
-      // form hanya diisi kalau produknya ditemukan
-      if (product) {
-        this.namaProduk = product.name;
-        this.deskripsi = product.description;
-        this.hargaBeli = product.purchasePrice;
-        this.hargaJual = product.sellingPrice;
-        this.stock = product.stock;
-
-        // url gambar dan kategori memakai nilai cadangan kalau produk tidak punya, yaitu teks kosong dan minus satu
-        this.imageUrl = product.imageUrl || '';
-        this.selectedKategori = product.kategori || -1;
+    this.productService.getAllCategory().subscribe(
+      (response) => {
+        // console.log(response);
+        this.productService.kategori = response as any[];
+        // ambil referensi daftar kategori dari service
+        this.kategoriList = this.productService.kategori;
+      },
+      (error) => {
+        console.error(error.error.message);
       }
-    });
+    );
+
+    this.productService.getAllProduct().subscribe(
+      (response) => {
+        this.productService.product = response as any[];
+        // params langsung memberi nilai saat disubscribe, jadi isi di dalamnya langsung berjalan
+        this.route.params.subscribe((params) => {
+          // nilai dari url berupa string walaupun editid dideklarasikan sebagai number
+          this.editId = params['id'];
+
+          const product = this.productService.getProductById(this.editId); // produk yang diedit, null kalau id tidak ditemukan
+
+          // form hanya diisi kalau produknya ditemukan
+          if (product) {
+            this.namaProduk = product.name;
+            this.deskripsi = product.description;
+            this.hargaBeli = product.purchasePrice;
+            this.hargaJual = product.sellingPrice;
+            this.stock = product.stock;
+
+            // url gambar dan kategori memakai nilai cadangan kalau produk tidak punya, yaitu teks kosong dan minus satu
+            this.imageUrl = product.imageUrl || '';
+            this.selectedKategori = product.kategori || -1;
+          }
+        });
+        this.cdr.detectChanges();
+      },
+      (error) => {
+        console.error(error.error?.message || error);
+      }
+    );
+    
   }
 
   // memeriksa isian satu per satu, kalau semuanya benar produk diperbarui lalu kembali ke halaman produk
@@ -119,6 +145,23 @@ export class EditPage implements OnInit {
       // semua isian lolos, jadi perbarui produk di service berdasarkan id
       // urutan argumen mengikuti parameter updateproduct, harga jual lebih dulu dari harga beli
       // peringatan: kategori dan format url gambar tidak diperiksa di sini
+      // this.productService.updateProduct(
+      //   this.editId,
+      //   this.namaProduk,
+      //   this.deskripsi,
+      //   this.stock,
+      //   this.hargaJual,
+      //   this.hargaBeli,
+      //   this.imageUrl,
+      //   this.selectedKategori
+      // );
+
+      // // kembali ke halaman daftar produk
+      // this.router.navigate(['/product']);
+
+      const hasLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
+      const finalImageType = hasLocalPhoto ? 'local' : 'external';
+      const imageData = hasLocalPhoto ? this.base64 : this.imageUrl;
       this.productService.updateProduct(
         this.editId,
         this.namaProduk,
@@ -126,12 +169,23 @@ export class EditPage implements OnInit {
         this.stock,
         this.hargaJual,
         this.hargaBeli,
-        this.imageUrl,
-        this.selectedKategori
-      );
+        imageData,
+        this.selectedKategori,
+        finalImageType
+      ).subscribe(
+        (response) => {
+          // console.log(response);
+          console.log(this.editId + '\n' + this.namaProduk + '\n' + this.deskripsi + '\n' + this.stock + '\n' + this.hargaJual + '\n' + this.hargaBeli + '\n' + imageData + '\n' + this.selectedKategori);
+          alert('Produk Berhasil Diubah!');
+          // kembali ke halaman daftar produk
+          this.cdr.detectChanges();
+          this.router.navigate(['/product']);
 
-      // kembali ke halaman daftar produk
-      this.router.navigate(['/product']);
+        },
+        (error) => {
+          console.error(error.error.message);
+        }
+      );
     }
   }
 
@@ -149,5 +203,16 @@ export class EditPage implements OnInit {
       // test mengembalikan true kalau teks cocok dengan pola
       return url.test(imageUrlQuery);
     }
+  }
+
+  async captureImage() {
+    const image = await Camera.getPhoto({
+      quality: 50,
+      resultType: CameraResultType.Base64,
+      source: CameraSource.Camera,
+    });
+    const base64Image = 'data:image/png;base64,' + image.base64String;
+    this.base64 = base64Image;
+    this.cdr.markForCheck();
   }
 }

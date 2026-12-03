@@ -178,12 +178,12 @@ try {
         $itemTypes = str_repeat('i', count($transactionIds));
 
         $itemSql = "SELECT tp.transaction_id, tp.product_id, p.name AS product_name,
-                           p.image_url, p.url_type, p.category_id, c.name AS category_name,
-                           p.is_deleted, tp.purchase_price, tp.selling_price,
+                           p.imageUrl, p.urlType, p.kategori, c.name AS category_name,
+                           p.isDeleted, tp.purchase_price, tp.selling_price,
                            tp.quantity, tp.subtotal
                     FROM transaction_products tp
                     INNER JOIN products p ON tp.product_id = p.id
-                    INNER JOIN categories c ON p.category_id = c.id
+                    INNER JOIN categories c ON p.kategori = c.id
                     WHERE tp.transaction_id IN ($placeholders)
                     ORDER BY tp.transaction_id DESC, tp.product_id ASC";
 
@@ -204,11 +204,11 @@ try {
             $transactionsById[$txId]['items'][] = [
                 "product_id" => (int) $itemRow['product_id'],
                 "product_name" => $itemRow['product_name'],
-                "image_url" => ImagePathResolver::resolveProductUrl($itemRow['image_url'], $itemRow['url_type'], (int) $itemRow['product_id']),
-                "url_type" => $itemRow['url_type'],
-                "category_id" => (int) $itemRow['category_id'],
+                "imageUrl" => ImagePathResolver::resolveProductUrl($itemRow['imageUrl'], $itemRow['urlType'], (int) $itemRow['product_id']),
+                "urlType" => $itemRow['urlType'],
+                "kategori" => (int) $itemRow['kategori'],
                 "category_name" => $itemRow['category_name'],
-                "is_deleted" => (bool) $itemRow['is_deleted'],
+                "isDeleted" => (bool) $itemRow['isDeleted'],
                 "purchase_price" => $purchasePrice,
                 "selling_price" => $sellingPrice,
                 "quantity" => $quantity,

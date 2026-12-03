@@ -1,4 +1,4 @@
-<ion-header [translucent]="true">
+<!-- <ion-header [translucent]="true">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/product" icon="arrow-back-outline"></ion-back-button>
@@ -88,6 +88,127 @@
           [(ngModel)]="imageUrl" #link="ngModel"></ion-input>
         <ion-label class="ion-margin-bottom" color="danger"
           *ngIf="!checkProductLink(imageUrl) && (link.touched || link.dirty)">URL Gambar tidak valid</ion-label>
+      </ion-label>
+    </ion-item>
+  </ion-list>
+
+  <ion-button expand="block" class="ion-margin" size="medium" (click)="saveProduct()">
+    <ion-icon name="save-outline"></ion-icon>
+    &nbsp;Simpan
+  </ion-button>
+</ion-content> -->
+
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/product" icon="arrow-back-outline"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Tambah Produk</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">Tambah Produk</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div *ngIf="imageType === 'external' && imageUrl != '' && checkProductLink(imageUrl)">
+    <ion-img [src]="imageUrl" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
+  </div>
+
+  <div *ngIf="imageType === 'local' && base64 != ''">
+    <ion-img [src]="base64" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
+  </div>
+
+  <div
+    *ngIf="(imageType === 'external' && (imageUrl == '' || !checkProductLink(imageUrl))) || (imageType === 'local' && base64 == '')">
+    <ion-img src="https://ubaya.fun/no_image.jpg" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
+  </div>
+
+  <ion-list lines="full">
+    <ion-item>
+      <ion-label class="ion-no-margin">
+        <ion-input label="Nama Produk" labelPlacement="stacked" placeholder="Masukkan nama..." type="text"
+          [(ngModel)]="namaProduk" required="true" (ionBlur)="setIsFirstNamaProduk()"></ion-input>
+        <ion-label class="ion-margin-bottom" color="danger" *ngIf="!isFirstNamaProduk && namaProduk == ''">Nama
+          Produk tidak boleh
+          kosong!</ion-label>
+      </ion-label>
+    </ion-item>
+
+    <ion-item>
+      <ion-label class="ion-no-margin">
+        <ion-textarea label="Deskripsi" labelPlacement="stacked" placeholder="Masukkan deskripsi..." type="text"
+          [(ngModel)]="deskripsi" required="true" #deskription="ngModel" [autoGrow]="true" [rows]="1"
+          (ionBlur)="setIsFirstDeskripsi()"></ion-textarea>
+        <ion-label class="ion-margin-bottom" color="danger" *ngIf="!isFirstDeskripsi && deskripsi == ''">Deskripsi tidak
+          boleh
+          kosong!</ion-label>
+      </ion-label>
+    </ion-item>
+
+    <ion-item>
+      <ion-label class="ion-no-margin">
+        <ion-select label="Kategori" labelPlacement="stacked" placeholder="Pilih kategori..."
+          [(ngModel)]="selectedKategori" required="true" (ionDismiss)="setIsFirstKategori()">
+          <ion-select-option *ngFor="let kategori of kategoriList" [value]="kategori.id">
+            {{ kategori.name }}
+          </ion-select-option>
+        </ion-select>
+        <ion-label class="ion-margin-bottom" color="danger"
+          *ngIf="((selectedKategori == -1 || selectedKategori == null) && !isFirstKategori)">Kategori
+          tidak boleh
+          kosong!</ion-label>
+      </ion-label>
+    </ion-item>
+
+    <ion-item>
+      <ion-label class="ion-no-margin">
+        <ion-input label="Harga Beli" labelPlacement="stacked" placeholder="Masukkan harga beli..." type="number"
+          (ionBlur)="setIsFirstHargaBeli()" [(ngModel)]="hargaBeli" [min]="1"></ion-input>
+        <ion-label class="ion-margin-bottom" color="danger" *ngIf="((!isFirstHargaBeli && hargaBeli <= 0))">Harga Beli
+          Harus Lebih Besar Dari 0</ion-label>
+      </ion-label>
+    </ion-item>
+
+    <ion-item>
+      <ion-label class="ion-no-margin">
+        <ion-input label="Harga Jual" labelPlacement="stacked" placeholder="Masukkan harga jual..." type="number"
+          (ionBlur)="setIsFirstHargaJual()" [(ngModel)]="hargaJual" [min]="1"></ion-input>
+        <ion-label class="ion-margin-bottom" color="danger" *ngIf="((!isFirstHargaJual && hargaJual <= 0))">Harga Jual
+          Harus Lebih Besar Dari 0</ion-label>
+      </ion-label>
+    </ion-item>
+
+    <ion-item>
+      <ion-label class="ion-no-margin">
+        <ion-input (ionBlur)="setIsFirstStock()" label="Stok" labelPlacement="stacked" placeholder="Masukkan stok..."
+          type="number" [(ngModel)]="stock" [min]="1"></ion-input>
+        <ion-label class="ion-margin-bottom" color="danger" *ngIf="((!isFirstStock && stock <= 0))">Stok Harus Lebih
+          Besar Dari 0</ion-label>
+      </ion-label>
+    </ion-item>
+
+    <ion-item>
+      <ion-label>
+        <ion-label>Jenis Gambar</ion-label>
+        <ion-radio-group label="Tipe Gambar" [(ngModel)]="imageType">
+          <ion-radio value="external" justify="start" labelPlacement="end">URL</ion-radio>
+          <ion-radio value="local" justify="start" labelPlacement="end">Camera</ion-radio>
+        </ion-radio-group>
+        <ion-button expand="block" *ngIf="imageType === 'local'" (click)="captureImage()">Ambil Foto</ion-button>
+      </ion-label>
+    </ion-item>
+
+    <ion-item *ngIf="imageType === 'external'">
+      <ion-label class="ion-no-margin">
+        <ion-input label="Gambar" labelPlacement="stacked" placeholder="Masukkan URL gambar..." type="url"
+          [(ngModel)]="imageUrl" #link="ngModel"></ion-input>
+        <ion-label class="ion-margin-bottom" color="danger"
+          *ngIf="!checkProductLink(imageUrl) && (link.touched || link.dirty)">URL Gambar tidak valid</ion-label>
+
       </ion-label>
     </ion-item>
   </ion-list>

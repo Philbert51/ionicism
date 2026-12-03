@@ -2,6 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { ProductService } from '../../product-service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AccountService } from '../../account-service';
+import { ChangeDetectorRef } from '@angular/core';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 
 // halaman untuk menambah produk baru
 @Component({
@@ -15,7 +17,11 @@ export class CreatePage implements OnInit {
   hargaBeli: number = 1; // harga beli produk
   hargaJual: number = 1; // harga jual produk
   stock: number = 1; // stok awal produk
+
   imageUrl: string = ''; // alamat gambar produk, boleh dikosongkan
+  imageType: string = 'external'; // tipe gambar, bisa "external" atau "local", diisi dari account service dan terhubung dua arah ke radio button
+  base64: string = ''; // base64 string of the captured image
+
   deskripsi: string = ''; // deskripsi produk
   selectedKategori: number = -1; // id kategori yang dipilih, minus satu berarti belum dipilih
 
@@ -63,7 +69,8 @@ export class CreatePage implements OnInit {
     private productService: ProductService,
     private router: Router,
     private route: ActivatedRoute,
-    private accountService: AccountService
+    private accountService: AccountService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   // jalan saat halaman dibuat, memeriksa login dan mengambil daftar kategori untuk pilihan di layar
@@ -74,8 +81,20 @@ export class CreatePage implements OnInit {
       this.router.navigate(['/login']);
     }
 
+    this.productService.getAllCategory().subscribe(
+      (response) => {
+        // console.log(response);
+        this.productService.kategori = response as any[];
+        // ambil referensi daftar kategori dari service
+        this.kategoriList = this.productService.kategori;
+      },
+      (error) => {
+        console.error(error.error.message);
+      }
+    );
+
     // ambil referensi daftar kategori dari service
-    this.kategoriList = this.productService.kategori;
+    // this.kategoriList = this.productService.kategori;
   }
 
   // memeriksa isian satu per satu, kalau semuanya benar produk ditambahkan lalu kembali ke halaman produk
@@ -97,18 +116,40 @@ export class CreatePage implements OnInit {
       // semua isian lolos, jadi simpan produk baru ke service
       // urutan argumen mengikuti parameter addproduct, harga jual lebih dulu dari harga beli
       // peringatan: format url gambar tidak diperiksa di sini, jadi url yang tidak valid tetap tersimpan
+      // this.productService.addProduct(
+      //   this.namaProduk,
+      //   this.deskripsi,
+      //   this.stock,
+      //   this.hargaJual,
+      //   this.hargaBeli,
+      //   this.imageUrl,
+      //   this.selectedKategori
+      // );
+      const hasLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
+      const finalImageType = hasLocalPhoto ? 'local' : 'external';
+      const imageData = hasLocalPhoto ? this.base64 : this.imageUrl;
       this.productService.addProduct(
         this.namaProduk,
         this.deskripsi,
         this.stock,
         this.hargaJual,
         this.hargaBeli,
-        this.imageUrl,
-        this.selectedKategori
+        imageData,
+        this.selectedKategori,
+        finalImageType
+      ).subscribe(
+        (response) => {
+          // console.log(response);
+          alert('Produk Berhasil Ditambahkan!');
+          // kembali ke halaman daftar produk
+          this.cdr.detectChanges();
+          this.router.navigate(['/product']);
+          
+        },
+        (error) => {
+          console.error(error.error.message);
+        }
       );
-
-      // kembali ke halaman daftar produk
-      this.router.navigate(['/product']);
     }
   }
 
@@ -126,5 +167,16 @@ export class CreatePage implements OnInit {
       // test mengembalikan true kalau teks cocok dengan pola
       return url.test(imageUrlQuery);
     }
+  }
+
+  async captureImage() {
+    const image = await Camera.getPhoto({
+      quality: 50,
+      resultType: CameraResultType.Base64,
+      source: CameraSource.Camera,
+    });
+    const base64Image = 'data:image/png;base64,' + image.base64String;
+    this.base64 = base64Image;
+    this.cdr.markForCheck();
   }
 }

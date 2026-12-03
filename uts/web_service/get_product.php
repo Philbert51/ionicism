@@ -16,10 +16,10 @@ $db = new Database();
 $conn = $db->connect();
 
 try {
-    $sql = "SELECT p.id, p.name, p.description, p.stock, p.selling_price, p.purchase_price,
-                   p.image_url, p.url_type, p.category_id, c.name AS category_name, p.is_deleted
+    $sql = "SELECT p.id, p.name, p.description, p.stock, p.sellingPrice, p.purchasePrice,
+                   p.imageUrl, p.urlType, p.kategori, c.name AS category_name, p.isDeleted
             FROM products p
-            INNER JOIN categories c ON p.category_id = c.id
+            INNER JOIN categories c ON p.kategori = c.id
             WHERE 1=1";
 
     $params = [];
@@ -31,18 +31,19 @@ try {
         $types .= "i";
         $params[] = (int) $_GET['id'];
     } else {
-        // Secara default hanya tampilkan produk aktif (is_deleted = 0)
+        // Secara default hanya tampilkan produk aktif (isDeleted = 0)
         $includeDeleted = isset($_GET['include_deleted']) && $_GET['include_deleted'] == '1';
         if (!$includeDeleted) {
-            $sql .= " AND p.is_deleted = 0";
+            $sql .= " AND p.isDeleted = 0";
         }
     }
 
-    // Filter opsional berdasarkan kategori
-    if (isset($_GET['category_id']) && $_GET['category_id'] !== '') {
-        $sql .= " AND p.category_id = ?";
+    // Filter opsional berdasarkan kategori (mendukung ?kategori= maupun ?category_id=)
+    $rawKategori = $_GET['kategori'] ?? ($_GET['category_id'] ?? null);
+    if ($rawKategori !== null && $rawKategori !== '') {
+        $sql .= " AND p.kategori = ?";
         $types .= "i";
-        $params[] = (int) $_GET['category_id'];
+        $params[] = (int) $rawKategori;
     }
 
     // Filter opsional pencarian nama produk
@@ -66,11 +67,11 @@ try {
     while ($row = $result->fetch_assoc()) {
         $row['id'] = (int) $row['id'];
         $row['stock'] = (int) $row['stock'];
-        $row['selling_price'] = (int) $row['selling_price'];
-        $row['purchase_price'] = (int) $row['purchase_price'];
-        $row['category_id'] = (int) $row['category_id'];
-        $row['is_deleted'] = (bool) $row['is_deleted'];
-        $row['image_url'] = ImagePathResolver::resolveProductUrl($row['image_url'], $row['url_type'], $row['id']);
+        $row['sellingPrice'] = (int) $row['sellingPrice'];
+        $row['purchasePrice'] = (int) $row['purchasePrice'];
+        $row['kategori'] = (int) $row['kategori'];
+        $row['isDeleted'] = (bool) $row['isDeleted'];
+        $row['imageUrl'] = ImagePathResolver::resolveProductUrl($row['imageUrl'], $row['urlType'], $row['id']);
         $data[] = $row;
     }
 

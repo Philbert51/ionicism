@@ -213,10 +213,10 @@ File `image_helper.php` menyediakan class `ImagePathResolver` untuk menyeragamka
   - Memvalidasi format base64, batas ukuran maksimal **5 MB**, dan keabsahan binary gambar (`getimagesizefromstring`).
   - Otomatis membuat folder `assets/profile` atau `assets/product` jika belum ada, lalu menyimpan sebagai JPEG (`.jpg`) menggunakan GD (fallback `file_put_contents` bila GD tidak aktif).
 - `resolveProfileUrl(?string $storedPath, string $urlType, ?int $userId)` & `resolveProductUrl(?string $storedPath, string $urlType, ?int $productId)`:
-  - Dipakai langsung pada field output asli (`profile_picture` dan `image_url`) tanpa menambah properti baru di JSON response.
+  - Dipakai langsung pada field output asli (`profile_picture` untuk user dan `imageUrl` untuk produk) tanpa menambah properti baru di JSON response.
   - Jika `url_type = 'external'` -> mengembalikan URL apa adanya.
-  - Jika `url_type = 'local'` -> mengubah path DB (`simobile/assets/...`) menjadi full URL (`http(s)://<HOST>/simobile/assets/...`) secara otomatis di `login.php`, `register.php`, `change_account.php`, `get_profile.php`, `get_product.php`, `create_product.php`, `update_product.php`, `get_transaction.php`, dan `get_dashboard.php`.
-- `normalizeToDbPath(?string $inputPath, string $urlType)`: memastikan saat frontend mengirim ulang full URL untuk `url_type = 'local'`, kolom database tetap tersimpan bersih dalam format `simobile/assets/...`.
+  - Jika `url_type = 'local'` -> mengubah path DB (`simobile/assets/...`) menjadi full URL lengkap dengan *cache busting* otomatis (`http(s)://<HOST>/simobile/assets/...?v=<filemtime>`) secara otomatis di `login.php`, `register.php`, `change_account.php`, `get_profile.php`, `get_product.php`, `create_product.php`, `update_product.php`, `get_transaction.php`, dan `get_dashboard.php`, sehingga saat file dengan nama sama (mis. `2.jpg`) ditimpa, browser/Ionic langsung memuat gambar terbaru.
+- `normalizeToDbPath(?string $inputPath, string $urlType)`: memastikan saat frontend mengirim ulang full URL (termasuk query `?v=...`) untuk `url_type = 'local'`, kolom database tetap tersimpan bersih dalam format `simobile/assets/...`.
 
 > **Catatan Deploy Ubuntu/Nginx**: Pastikan folder `assets/profile` dan `assets/product` dimiliki user `www-data` (`chown -R www-data:www-data /var/www/simobile`) agar PHP-FPM bisa menulis file `.jpg`, serta pastikan blok `location ^~ /simobile/assets/` di Nginx melayani file statis dan memblokir eksekusi `.php`.
 
@@ -242,14 +242,14 @@ Endpoint produk beroperasi pada tabel `products` yang berelasi *Many-to-One* den
 | `name` | `VARCHAR(255)` | Tidak | — | Nama produk |
 | `description` | `TEXT` | Ya | `NULL` | Deskripsi produk |
 | `stock` | `INT` | Tidak | `0` | Jumlah stok tersedia |
-| `selling_price` | `INT` | Tidak | — | Harga jual (Rupiah) |
-| `purchase_price` | `INT` | Tidak | — | Harga beli/modal (Rupiah) |
-| `image_url` | `TEXT` | Ya | `NULL` | Path file lokal atau URL gambar eksternal |
-| `url_type` | `ENUM('local','external')` | Tidak | `'external'` | Sumber gambar (`local` atau `external`) |
-| `category_id` | `INT` | Tidak | — | Foreign Key ke `categories(id)` |
-| `is_deleted` | `TINYINT(1)` | Tidak | `0` | Status soft delete (`0` = aktif, `1` = terhapus) |
+| `sellingPrice` | `INT` | Tidak | — | Harga jual (Rupiah) |
+| `purchasePrice` | `INT` | Tidak | — | Harga beli/modal (Rupiah) |
+| `imageUrl` | `TEXT` | Ya | `NULL` | Path file lokal atau URL gambar eksternal |
+| `urlType` | `ENUM('local','external')` | Tidak | `'external'` | Sumber gambar (`local` atau `external`) |
+| `kategori` | `INT` | Tidak | — | Foreign Key ke `categories(id)` |
+| `isDeleted` | `TINYINT(1)` | Tidak | `0` | Status soft delete (`0` = aktif, `1` = terhapus) |
 
-> **Catatan Foreign Key**: `category_id` wajib merujuk ke `id` yang valid di tabel `categories` (pada seed data: `1` = Makanan, `2` = Minuman, `3` = Elektronik, `4` = Perabotan, `5` = Alat Tulis, `6` = Obat-obatan).
+> **Catatan Foreign Key**: `kategori` wajib merujuk ke `id` yang valid di tabel `categories` (pada seed data: `1` = Makanan, `2` = Minuman, `3` = Elektronik, `4` = Perabotan, `5` = Alat Tulis, `6` = Obat-obatan).
 
 Endpoint transaksi beroperasi pada tabel `transactions` dan tabel pivot `transaction_products`:
 
@@ -323,30 +323,30 @@ Mengambil data produk dari tabel `products` yang di-`INNER JOIN` dengan tabel `c
 1. Membuka koneksi menggunakan `Database::connect()`.
 2. Menyusun query dasar:
    ```sql
-   SELECT p.id, p.name, p.description, p.stock, p.selling_price, p.purchase_price,
-          p.image_url, p.url_type, p.category_id, c.name AS category_name, p.is_deleted
+   SELECT p.id, p.name, p.description, p.stock, p.sellingPrice, p.purchasePrice,
+          p.imageUrl, p.urlType, p.kategori, c.name AS category_name, p.isDeleted
    FROM products p
-   INNER JOIN categories c ON p.category_id = c.id
+   INNER JOIN categories c ON p.kategori = c.id
    WHERE 1=1
    ```
 3. Menambahkan klausa `AND` secara dinamis ke `$sql`, `$types`, dan `$params` sesuai query string yang dikirim:
-   - Jika `id` diisi -> menambahkan `AND p.id = ?` (tipe `i`). Filter `is_deleted` **tidak** diterapkan pada mode ini agar detail produk pada transaksi lama tetap bisa diambil meski produk sudah di-soft-delete.
-   - Jika `id` tidak diisi -> menambahkan `AND p.is_deleted = 0`, kecuali jika `include_deleted=1`.
-   - Jika `category_id` diisi -> menambahkan `AND p.category_id = ?` (tipe `i`).
+   - Jika `id` diisi -> menambahkan `AND p.id = ?` (tipe `i`). Filter `isDeleted` **tidak** diterapkan pada mode ini agar detail produk pada transaksi lama tetap bisa diambil meski produk sudah di-soft-delete.
+   - Jika `id` tidak diisi -> menambahkan `AND p.isDeleted = 0`, kecuali jika `include_deleted=1`.
+   - Jika `kategori` (atau alias `category_id`) diisi -> menambahkan `AND p.kategori = ?` (tipe `i`).
    - Jika `search` diisi -> menambahkan `AND p.name LIKE ?` dengan nilai `"%<search>%"` (tipe `s`).
 4. Mengurutkan hasil dengan `ORDER BY p.id ASC`.
 5. Mengeksekusi prepared statement (`$stmt->bind_param($types, ...$params)` bila ada filter).
-6. Melakukan casting tipe data secara eksplisit agar output JSON konsisten dengan TypeScript (`id`, `stock`, `selling_price`, `purchase_price`, `category_id` menjadi `int`; `is_deleted` menjadi `bool`).
+6. Melakukan casting tipe data secara eksplisit agar output JSON konsisten dengan TypeScript (`id`, `stock`, `sellingPrice`, `purchasePrice`, `kategori` menjadi `int`; `isDeleted` menjadi `bool`) serta me-resolve `imageUrl` via `ImagePathResolver::resolveProductUrl`.
 7. Mengembalikan array JSON `$data` (array kosong `[]` bila tidak ada data yang cocok).
 
 #### Parameter yang Diterima (Query String)
 
 | Parameter | Lokasi | Tipe | Wajib | Default | Keterangan |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `id` | Query (`$_GET`) | `int` | Tidak | — | Ambil produk berdasarkan ID spesifik (termasuk jika `is_deleted = 1`). |
-| `category_id` | Query (`$_GET`) | `int` | Tidak | — | Filter produk berdasarkan ID kategori. |
+| `id` | Query (`$_GET`) | `int` | Tidak | — | Ambil produk berdasarkan ID spesifik (termasuk jika `isDeleted = 1`). |
+| `kategori` *(atau `category_id`)* | Query (`$_GET`) | `int` | Tidak | — | Filter produk berdasarkan ID kategori. |
 | `search` | Query (`$_GET`) | `string` | Tidak | — | Pencarian parsial nama produk (`LIKE %search%`, case-insensitive pada `utf8mb4_unicode_ci`). |
-| `include_deleted` | Query (`$_GET`) | `0` \| `1` | Tidak | `0` | Jika `1`, ikut menampilkan produk yang sudah di-soft-delete (`is_deleted = 1`). Diabaikan jika `id` dikirim. |
+| `include_deleted` | Query (`$_GET`) | `0` \| `1` | Tidak | `0` | Jika `1`, ikut menampilkan produk yang sudah di-soft-delete (`isDeleted = 1`). Diabaikan jika `id` dikirim. |
 
 #### Contoh Penggunaan
 
@@ -393,13 +393,13 @@ this.http.get<any[]>(`${this.baseUrl}/get_product.php`, {
     "name": "Indomie Mie Goreng",
     "description": "Mie instan goreng Indonesia.",
     "stock": 45,
-    "selling_price": 3500,
-    "purchase_price": 2800,
-    "image_url": "https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full//93/MTA-2583228/indomie_indomie-goreng-mie-instan--85g--_full02.jpg",
-    "url_type": "external",
-    "category_id": 1,
+    "sellingPrice": 3500,
+    "purchasePrice": 2800,
+    "imageUrl": "https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full//93/MTA-2583228/indomie_indomie-goreng-mie-instan--85g--_full02.jpg",
+    "urlType": "external",
+    "kategori": 1,
     "category_name": "Makanan",
-    "is_deleted": false
+    "isDeleted": false
   }
 ]
 ```
@@ -414,13 +414,13 @@ this.http.get<any[]>(`${this.baseUrl}/get_product.php`, {
 | `name` | `string` | Nama produk |
 | `description` | `string \| null` | Deskripsi produk |
 | `stock` | `number` | Jumlah stok saat ini |
-| `selling_price` | `number` | Harga jual |
-| `purchase_price` | `number` | Harga beli |
-| `image_url` | `string \| null` | URL atau path lokal gambar produk |
-| `url_type` | `"local" \| "external"` | Tipe sumber gambar |
-| `category_id` | `number` | ID kategori produk |
+| `sellingPrice` | `number` | Harga jual |
+| `purchasePrice` | `number` | Harga beli |
+| `imageUrl` | `string \| null` | URL gambar (otomatis di-resolve ke full URL saat `urlType = 'local'`) |
+| `urlType` | `"local" \| "external"` | Tipe sumber gambar |
+| `kategori` | `number` | ID kategori produk |
 | `category_name` | `string` | Nama kategori hasil `JOIN` dari tabel `categories` |
-| `is_deleted` | `boolean` | `false` = aktif, `true` = terhapus (soft delete) |
+| `isDeleted` | `boolean` | `false` = aktif, `true` = terhapus (soft delete) |
 
 **Error Server / SQL — HTTP `500 Internal Server Error`:**
 
@@ -446,17 +446,17 @@ Menambahkan satu baris produk baru ke tabel `products` dengan nilai default `is_
 1. Membaca payload dari `$_POST`; jika kosong, fallback membaca JSON dari `php://input`.
 2. Mengambil, membersihkan (`trim`), dan mengonversi tipe tiap field (`int` untuk angka).
 3. Memvalidasi:
-   - Field wajib: `name` (tidak boleh kosong), `selling_price`, `purchase_price`, dan `category_id`.
-   - Nilai `url_type` harus `'local'` atau `'external'` (validasi ketat `in_array(..., true)`).
+   - Field wajib: `name` (tidak boleh kosong), `sellingPrice`, `purchasePrice`, dan `kategori` *(juga menerima alias lama `selling_price`, `purchase_price`, `category_id`)*.
+   - Nilai `urlType` *(atau `url_type`)* harus `'local'` atau `'external'` (validasi ketat `in_array(..., true)`).
    - Jika gagal validasi -> langsung mengembalikan HTTP `400`.
 4. Membuka koneksi DB lalu menjalankan prepared statement:
    ```sql
    INSERT INTO products
-     (name, description, stock, selling_price, purchase_price, image_url, url_type, category_id, is_deleted)
+     (name, description, stock, sellingPrice, purchasePrice, imageUrl, urlType, kategori, isDeleted)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
    ```
    dengan tipe binding `"ssiiissi"`.
-5. Jika berhasil, mengembalikan `result: "success"` beserta `id` produk yang baru dibuat (`$conn->insert_id`).
+5. Jika berhasil, mengembalikan `result: "success"` beserta `id`, `imageUrl` (ter-resolve), dan `urlType`.
 
 #### Parameter yang Diterima (Body)
 
@@ -465,12 +465,12 @@ Menambahkan satu baris produk baru ke tabel `products` dengan nilai default `is_
 | `name` | Body | `string` | **Ya** | — | Tidak boleh string kosong setelah `trim`. |
 | `description` | Body | `string` | Tidak | `""` | Deskripsi produk. |
 | `stock` | Body | `int` | Tidak | `0` | Jumlah stok awal produk. |
-| `selling_price` | Body | `int` | **Ya** | — | Harga jual produk (angka bulat). |
-| `purchase_price` | Body | `int` | **Ya** | — | Harga beli/modal produk (angka bulat). |
-| `image_url` | Body | `string` | Tidak | `""` | URL gambar eksternal (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
-| `url_type` | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
+| `sellingPrice` *(alias `selling_price`)* | Body | `int` | **Ya** | — | Harga jual produk (angka bulat). |
+| `purchasePrice` *(alias `purchase_price`)* | Body | `int` | **Ya** | — | Harga beli/modal produk (angka bulat). |
+| `imageUrl` *(alias `image_url`)* | Body | `string` | Tidak | `""` | URL gambar eksternal (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
+| `urlType` *(alias `url_type`)* | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
 | `base_64` | Body | `string` | Tidak | — | Opsional. Gambar base64 (dengan/tanpa prefix `data:image/...;base64,`, maks. 5 MB) yang otomatis disimpan ke `simobile/assets/product/{id}.jpg`. |
-| `category_id` | Body | `int` | **Ya** | — | Harus merupakan `id` yang ada di tabel `categories`. |
+| `kategori` *(alias `category_id`)* | Body | `int` | **Ya** | — | Harus merupakan `id` yang ada di tabel `categories`. |
 
 #### Contoh Penggunaan
 
@@ -578,19 +578,19 @@ Memperbarui seluruh field utama dari produk yang masih aktif (`is_deleted = 0`) 
 #### Cara Kerja Kode
 
 1. Membaca payload dari `$_POST` dengan fallback JSON dari `php://input`.
-2. Memvalidasi field wajib (`id`, `name`, `stock`, `selling_price`, `purchase_price`, `category_id`) serta nilai `url_type` (`'local'` / `'external'`). Jika gagal -> HTTP `400`.
+2. Memvalidasi field wajib (`id`, `name`, `stock`, `sellingPrice`, `purchasePrice`, `kategori`) serta nilai `urlType` (`'local'` / `'external'`). *(Tetap mendukung alias lama `selling_price`, `purchase_price`, `image_url`, `url_type`, `category_id`.)* Jika gagal -> HTTP `400`.
 3. Mengecek keberadaan produk aktif terlebih dahulu:
    ```sql
-   SELECT id FROM products WHERE id = ? AND is_deleted = 0
+   SELECT id FROM products WHERE id = ? AND isDeleted = 0
    ```
    - Jika tidak ditemukan (ID tidak ada atau produk sudah di-soft-delete) -> mengembalikan HTTP `404`.
    - Pengecekan ini sengaja dilakukan terpisah dari `$stmt->affected_rows` agar saat pengguna menyimpan form tanpa mengubah nilai apa pun, API tetap mengembalikan `result: "success"` dan tidak salah melapor error.
 4. Menjalankan prepared statement update:
    ```sql
    UPDATE products
-   SET name = ?, description = ?, stock = ?, selling_price = ?, purchase_price = ?,
-       image_url = ?, url_type = ?, category_id = ?
-   WHERE id = ? AND is_deleted = 0
+   SET name = ?, description = ?, stock = ?, sellingPrice = ?, purchasePrice = ?,
+       imageUrl = ?, urlType = ?, kategori = ?
+   WHERE id = ? AND isDeleted = 0
    ```
    dengan tipe binding `"ssiiissii"`.
 5. Mengembalikan JSON sukses atau error.
@@ -603,12 +603,12 @@ Memperbarui seluruh field utama dari produk yang masih aktif (`is_deleted = 0`) 
 | `name` | Body | `string` | **Ya** | — | Nama produk baru (tidak boleh kosong). |
 | `description` | Body | `string` | Tidak | `""` | Deskripsi produk baru. |
 | `stock` | Body | `int` | **Ya** | — | Jumlah stok baru. |
-| `selling_price` | Body | `int` | **Ya** | — | Harga jual baru. |
-| `purchase_price` | Body | `int` | **Ya** | — | Harga beli baru. |
-| `image_url` | Body | `string` | Tidak | `""` | URL gambar baru (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
-| `url_type` | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
+| `sellingPrice` *(alias `selling_price`)* | Body | `int` | **Ya** | — | Harga jual baru. |
+| `purchasePrice` *(alias `purchase_price`)* | Body | `int` | **Ya** | — | Harga beli baru. |
+| `imageUrl` *(alias `image_url`)* | Body | `string` | Tidak | `""` | URL gambar baru (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
+| `urlType` *(alias `url_type`)* | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
 | `base_64` | Body | `string` | Tidak | — | Opsional. Gambar base64 (maks. 5 MB) yang disimpan ke `simobile/assets/product/{id}.jpg`. |
-| `category_id` | Body | `int` | **Ya** | — | ID kategori valid dari tabel `categories`. |
+| `kategori` *(alias `category_id`)* | Body | `int` | **Ya** | — | ID kategori valid dari tabel `categories`. |
 
 #### Contoh Penggunaan
 
@@ -709,7 +709,7 @@ Menandai produk sebagai terhapus (`is_deleted = 1`) sehingga disembunyikan dari 
 2. Jika `id` tidak ditemukan -> mengembalikan HTTP `400`.
 3. Menjalankan prepared statement soft delete:
    ```sql
-   UPDATE products SET is_deleted = 1 WHERE id = ? AND is_deleted = 0
+   UPDATE products SET isDeleted = 1 WHERE id = ? AND isDeleted = 0
    ```
    dengan tipe binding `"i"`.
 4. Memeriksa `$stmt->affected_rows`:

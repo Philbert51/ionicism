@@ -23,13 +23,13 @@ function formatProductRow($row) {
         "name" => $row['name'],
         "description" => $row['description'],
         "stock" => (int) $row['stock'],
-        "selling_price" => (int) $row['selling_price'],
-        "purchase_price" => (int) $row['purchase_price'],
-        "image_url" => ImagePathResolver::resolveProductUrl($row['image_url'], $row['url_type'], (int) $row['id']),
-        "url_type" => $row['url_type'],
-        "category_id" => (int) $row['category_id'],
+        "sellingPrice" => (int) $row['sellingPrice'],
+        "purchasePrice" => (int) $row['purchasePrice'],
+        "imageUrl" => ImagePathResolver::resolveProductUrl($row['imageUrl'], $row['urlType'], (int) $row['id']),
+        "urlType" => $row['urlType'],
+        "kategori" => (int) $row['kategori'],
         "category_name" => $row['category_name'],
-        "is_deleted" => (bool) $row['is_deleted']
+        "isDeleted" => (bool) $row['isDeleted']
     ];
 }
 
@@ -111,16 +111,16 @@ try {
     $todaysItemsSold = (int) $profitRow['todays_items_sold'];
 
     // 3. Produk terlaris hari ini
-    $todayBestSql = "SELECT p.id, p.name, p.description, p.stock, p.selling_price, p.purchase_price,
-                            p.image_url, p.url_type, p.category_id, c.name AS category_name, p.is_deleted,
+    $todayBestSql = "SELECT p.id, p.name, p.description, p.stock, p.sellingPrice, p.purchasePrice,
+                            p.imageUrl, p.urlType, p.kategori, c.name AS category_name, p.isDeleted,
                             SUM(tp.quantity) AS total_qty
                      FROM transaction_products tp
                      INNER JOIN transactions t ON tp.transaction_id = t.id
                      INNER JOIN products p ON tp.product_id = p.id
-                     INNER JOIN categories c ON p.category_id = c.id
+                     INNER JOIN categories c ON p.kategori = c.id
                      WHERE $todayWhere
-                     GROUP BY p.id, p.name, p.description, p.stock, p.selling_price, p.purchase_price,
-                              p.image_url, p.url_type, p.category_id, c.name, p.is_deleted
+                     GROUP BY p.id, p.name, p.description, p.stock, p.sellingPrice, p.purchasePrice,
+                              p.imageUrl, p.urlType, p.kategori, c.name, p.isDeleted
                      ORDER BY total_qty DESC, p.id ASC
                      LIMIT 1";
     $todayBestStmt = $conn->prepare($todayBestSql);
@@ -135,24 +135,24 @@ try {
     $todaysBestSellerProduct = $adaTodaysBestSeller ? formatProductRow($todayBestRow) : null;
     $todaysBestSellerQty = $adaTodaysBestSeller ? (int) $todayBestRow['total_qty'] : 0;
 
-    // 4. Jumlah produk aktif (is_deleted = 0)
-    $countProdResult = $conn->query("SELECT COUNT(*) AS num_of_products FROM products WHERE is_deleted = 0");
+    // 4. Jumlah produk aktif (isDeleted = 0)
+    $countProdResult = $conn->query("SELECT COUNT(*) AS num_of_products FROM products WHERE isDeleted = 0");
     $countProdRow = $countProdResult->fetch_assoc();
     $numOfProducts = (int) $countProdRow['num_of_products'];
 
     // 5. Produk terlaris sepanjang waktu (all time)
-    $allTimeSql = "SELECT p.id, p.name, p.description, p.stock, p.selling_price, p.purchase_price,
-                          p.image_url, p.url_type, p.category_id, c.name AS category_name, p.is_deleted,
+    $allTimeSql = "SELECT p.id, p.name, p.description, p.stock, p.sellingPrice, p.purchasePrice,
+                          p.imageUrl, p.urlType, p.kategori, c.name AS category_name, p.isDeleted,
                           SUM(tp.quantity) AS total_qty
                    FROM transaction_products tp
                    INNER JOIN transactions t ON tp.transaction_id = t.id
                    INNER JOIN products p ON tp.product_id = p.id
-                   INNER JOIN categories c ON p.category_id = c.id";
+                   INNER JOIN categories c ON p.kategori = c.id";
     if ($userId !== null) {
         $allTimeSql .= " WHERE t.user_id = ?";
     }
-    $allTimeSql .= " GROUP BY p.id, p.name, p.description, p.stock, p.selling_price, p.purchase_price,
-                              p.image_url, p.url_type, p.category_id, c.name, p.is_deleted
+    $allTimeSql .= " GROUP BY p.id, p.name, p.description, p.stock, p.sellingPrice, p.purchasePrice,
+                              p.imageUrl, p.urlType, p.kategori, c.name, p.isDeleted
                      ORDER BY total_qty DESC, p.id ASC
                      LIMIT 1";
 

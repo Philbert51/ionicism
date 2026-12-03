@@ -137,9 +137,27 @@ class ImagePathResolver {
 
         $normalized = ltrim($path, '/');
 
+        // Buang query string lama (misal ?v=...) agar tidak dobel
+        $queryPos = strpos($normalized, '?');
+        if ($queryPos !== false) {
+            $normalized = substr($normalized, 0, $queryPos);
+        }
+
         // Jika path belum diawali 'simobile/', tambahkan prefix 'simobile/'
         if (strpos($normalized, self::BASE_PREFIX . '/') !== 0) {
             $normalized = self::BASE_PREFIX . '/' . $normalized;
+        }
+
+        // Cache busting otomatis berdasarkan waktu modifikasi file terakhir di disk (?v=<filemtime>)
+        $relativePath = substr($normalized, strlen(self::BASE_PREFIX) + 1);
+        $diskPath = __DIR__ . '/' . $relativePath;
+        $cacheBuster = '';
+        clearstatcache(true, $diskPath);
+        if (is_file($diskPath)) {
+            $mtime = @filemtime($diskPath);
+            if ($mtime !== false) {
+                $cacheBuster = '?v=' . $mtime;
+            }
         }
 
         if (!empty($_SERVER['HTTP_HOST'])) {
@@ -149,10 +167,10 @@ class ImagePathResolver {
                 (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
             );
             $scheme = $isHttps ? 'https' : 'http';
-            return "{$scheme}://{$_SERVER['HTTP_HOST']}/{$normalized}";
+            return "{$scheme}://{$_SERVER['HTTP_HOST']}/{$normalized}{$cacheBuster}";
         }
 
-        return "/{$normalized}";
+        return "/{$normalized}{$cacheBuster}";
     }
 
     public static function resolveProfileUrl(?string $storedPath, string $urlType = 'external', ?int $userId = null): string {
@@ -184,6 +202,12 @@ class ImagePathResolver {
 
         if (preg_match('#^https?://[^/]+/(.*)$#i', $path, $matches)) {
             $path = $matches[1];
+        }
+
+        // Hapus query string cache-busting (?v=...) sebelum disimpan ke database
+        $queryPos = strpos($path, '?');
+        if ($queryPos !== false) {
+            $path = substr($path, 0, $queryPos);
         }
 
         $path = ltrim($path, '/');

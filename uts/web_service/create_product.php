@@ -24,28 +24,34 @@ if (empty($input)) {
 $name = isset($input['name']) ? trim($input['name']) : '';
 $description = isset($input['description']) ? trim($input['description']) : '';
 $stock = isset($input['stock']) && $input['stock'] !== '' ? (int) $input['stock'] : 0;
-$selling_price = isset($input['selling_price']) && $input['selling_price'] !== '' ? (int) $input['selling_price'] : null;
-$purchase_price = isset($input['purchase_price']) && $input['purchase_price'] !== '' ? (int) $input['purchase_price'] : null;
-$image_url = isset($input['image_url']) ? trim($input['image_url']) : '';
-$url_type = isset($input['url_type']) && $input['url_type'] !== '' ? trim($input['url_type']) : 'external';
+$rawSellingPrice = $input['sellingPrice'] ?? ($input['selling_price'] ?? null);
+$rawPurchasePrice = $input['purchasePrice'] ?? ($input['purchase_price'] ?? null);
+$rawImageUrl = $input['imageUrl'] ?? ($input['image_url'] ?? '');
+$rawUrlType = $input['urlType'] ?? ($input['url_type'] ?? 'external');
+$rawKategori = $input['kategori'] ?? ($input['category_id'] ?? null);
+
+$sellingPrice = ($rawSellingPrice !== null && $rawSellingPrice !== '') ? (int) $rawSellingPrice : null;
+$purchasePrice = ($rawPurchasePrice !== null && $rawPurchasePrice !== '') ? (int) $rawPurchasePrice : null;
+$imageUrl = trim((string) $rawImageUrl);
+$urlType = trim((string) $rawUrlType) !== '' ? trim((string) $rawUrlType) : 'external';
 $hasBase64 = array_key_exists('base_64', $input) && trim((string) $input['base_64']) !== '';
 $rawBase64 = $hasBase64 ? (string) $input['base_64'] : null;
-$category_id = isset($input['category_id']) && $input['category_id'] !== '' ? (int) $input['category_id'] : null;
+$kategori = ($rawKategori !== null && $rawKategori !== '') ? (int) $rawKategori : null;
 
-if ($name === '' || $selling_price === null || $purchase_price === null || $category_id === null) {
+if ($name === '' || $sellingPrice === null || $purchasePrice === null || $kategori === null) {
     http_response_code(400);
     echo json_encode([
         "result" => "error",
-        "message" => "Field name, selling_price, purchase_price, dan category_id wajib diisi"
+        "message" => "Field name, sellingPrice, purchasePrice, dan kategori wajib diisi"
     ]);
     exit();
 }
 
-if (!in_array($url_type, ['local', 'external'], true)) {
+if (!in_array($urlType, ['local', 'external'], true)) {
     http_response_code(400);
     echo json_encode([
         "result" => "error",
-        "message" => "url_type harus bernilai 'local' atau 'external'"
+        "message" => "urlType harus bernilai 'local' atau 'external'"
     ]);
     exit();
 }
@@ -59,13 +65,17 @@ try {
     if ($hasBase64) {
         $conn->begin_transaction();
         $inTransaction = true;
-        $url_type = 'local';
+        $urlType = 'local';
     } else {
-        $image_url = ImagePathResolver::normalizeToDbPath($image_url, $url_type);
+        // Jika urlType 'local' tapi tidak ada base_64 maupun imageUrl, fallback ke 'external'
+        if ($urlType === 'local' && $imageUrl === '') {
+            $urlType = 'external';
+        }
+        $imageUrl = ImagePathResolver::normalizeToDbPath($imageUrl, $urlType);
     }
 
     $stmt = $conn->prepare(
-        "INSERT INTO products (name, description, stock, selling_price, purchase_price, image_url, url_type, category_id, is_deleted)
+        "INSERT INTO products (name, description, stock, sellingPrice, purchasePrice, imageUrl, urlType, kategori, isDeleted)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)"
     );
     $stmt->bind_param(
@@ -73,11 +83,11 @@ try {
         $name,
         $description,
         $stock,
-        $selling_price,
-        $purchase_price,
-        $image_url,
-        $url_type,
-        $category_id
+        $sellingPrice,
+        $purchasePrice,
+        $imageUrl,
+        $urlType,
+        $kategori
     );
 
     if ($stmt->execute()) {
@@ -97,9 +107,9 @@ try {
                 exit();
             }
 
-            $image_url = $saveResult['db_path'];
-            $updateImgStmt = $conn->prepare("UPDATE products SET image_url = ?, url_type = 'local' WHERE id = ?");
-            $updateImgStmt->bind_param("si", $image_url, $newId);
+            $imageUrl = $saveResult['db_path'];
+            $updateImgStmt = $conn->prepare("UPDATE products SET imageUrl = ?, urlType = 'local' WHERE id = ?");
+            $updateImgStmt->bind_param("si", $imageUrl, $newId);
             $updateImgStmt->execute();
             $updateImgStmt->close();
 
@@ -111,8 +121,8 @@ try {
             "result" => "success",
             "message" => "Produk berhasil disimpan",
             "id" => $newId,
-            "image_url" => ImagePathResolver::resolveProductUrl($image_url, $url_type, $newId),
-            "url_type" => $url_type
+            "imageUrl" => ImagePathResolver::resolveProductUrl($imageUrl, $urlType, $newId),
+            "urlType" => $urlType
         ];
     } else {
         $stmt->close();

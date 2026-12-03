@@ -40,8 +40,8 @@ $db = new Database();
 $conn = $db->connect();
 
 try {
-    // Soft delete: tandai is_deleted = 1 agar data riwayat transaksi tetap utuh
-    $stmt = $conn->prepare("UPDATE products SET is_deleted = 1 WHERE id = ? AND is_deleted = 0");
+    // Soft delete: tandai isDeleted = 1 agar data riwayat transaksi tetap utuh
+    $stmt = $conn->prepare("UPDATE products SET isDeleted = 1 WHERE id = ? AND isDeleted = 0");
     $stmt->bind_param("i", $id);
     $stmt->execute();
 

@@ -14,11 +14,17 @@
     </ion-toolbar>
   </ion-header>
 
-  <div *ngIf="imageUrl == '' || checkProductLink(imageUrl) == false">
-    <ion-img src="https://ubaya.fun/no_image.jpg" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
-  </div>
-  <div *ngIf="imageUrl != '' && checkProductLink(imageUrl) == true">
+  <div *ngIf="imageType === 'external' && imageUrl != '' && checkProductLink(imageUrl)">
     <ion-img [src]="imageUrl" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
+  </div>
+
+  <div *ngIf="imageType === 'local' && base64 != ''">
+    <ion-img [src]="base64" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
+  </div>
+
+  <div
+    *ngIf="(imageType === 'external' && (imageUrl == '' || !checkProductLink(imageUrl))) || (imageType === 'local' && base64 == '')">
+    <ion-img src="https://ubaya.fun/no_image.jpg" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
   </div>
 
   <ion-list lines="full">
@@ -86,6 +92,17 @@
     </ion-item>
 
     <ion-item>
+      <ion-label>
+        <ion-label>Jenis Gambar</ion-label>
+        <ion-radio-group label="Tipe Gambar" [(ngModel)]="imageType">
+          <ion-radio value="external" justify="start" labelPlacement="end">URL</ion-radio>
+          <ion-radio value="local" justify="start" labelPlacement="end">Camera</ion-radio>
+        </ion-radio-group>
+        <ion-button expand="block" *ngIf="imageType === 'local'" (click)="captureImage()">Ambil Foto</ion-button>
+      </ion-label>
+    </ion-item>
+
+    <ion-item *ngIf="imageType === 'external'">
       <ion-label class="ion-no-margin">
         <ion-input label="Gambar" labelPlacement="stacked" placeholder="Masukkan URL gambar..." type="url"
           [(ngModel)]="imageUrl" #link="ngModel"></ion-input>

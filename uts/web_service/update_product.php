@@ -25,28 +25,34 @@ $id = isset($input['id']) && $input['id'] !== '' ? (int) $input['id'] : null;
 $name = isset($input['name']) ? trim($input['name']) : '';
 $description = isset($input['description']) ? trim($input['description']) : '';
 $stock = isset($input['stock']) && $input['stock'] !== '' ? (int) $input['stock'] : null;
-$selling_price = isset($input['selling_price']) && $input['selling_price'] !== '' ? (int) $input['selling_price'] : null;
-$purchase_price = isset($input['purchase_price']) && $input['purchase_price'] !== '' ? (int) $input['purchase_price'] : null;
-$image_url = isset($input['image_url']) ? trim($input['image_url']) : '';
-$url_type = isset($input['url_type']) && $input['url_type'] !== '' ? trim($input['url_type']) : 'external';
+$rawSellingPrice = $input['sellingPrice'] ?? ($input['selling_price'] ?? null);
+$rawPurchasePrice = $input['purchasePrice'] ?? ($input['purchase_price'] ?? null);
+$rawImageUrl = $input['imageUrl'] ?? ($input['image_url'] ?? '');
+$rawUrlType = $input['urlType'] ?? ($input['url_type'] ?? 'external');
+$rawKategori = $input['kategori'] ?? ($input['category_id'] ?? null);
+
+$sellingPrice = ($rawSellingPrice !== null && $rawSellingPrice !== '') ? (int) $rawSellingPrice : null;
+$purchasePrice = ($rawPurchasePrice !== null && $rawPurchasePrice !== '') ? (int) $rawPurchasePrice : null;
+$imageUrl = trim((string) $rawImageUrl);
+$urlType = trim((string) $rawUrlType) !== '' ? trim((string) $rawUrlType) : 'external';
 $hasBase64 = array_key_exists('base_64', $input) && trim((string) $input['base_64']) !== '';
 $rawBase64 = $hasBase64 ? (string) $input['base_64'] : null;
-$category_id = isset($input['category_id']) && $input['category_id'] !== '' ? (int) $input['category_id'] : null;
+$kategori = ($rawKategori !== null && $rawKategori !== '') ? (int) $rawKategori : null;
 
-if ($id === null || $name === '' || $stock === null || $selling_price === null || $purchase_price === null || $category_id === null) {
+if ($id === null || $name === '' || $stock === null || $sellingPrice === null || $purchasePrice === null || $kategori === null) {
     http_response_code(400);
     echo json_encode([
         "result" => "error",
-        "message" => "Field id, name, stock, selling_price, purchase_price, dan category_id wajib diisi"
+        "message" => "Field id, name, stock, sellingPrice, purchasePrice, dan kategori wajib diisi"
     ]);
     exit();
 }
 
-if (!in_array($url_type, ['local', 'external'], true)) {
+if (!in_array($urlType, ['local', 'external'], true)) {
     http_response_code(400);
     echo json_encode([
         "result" => "error",
-        "message" => "url_type harus bernilai 'local' atau 'external'"
+        "message" => "urlType harus bernilai 'local' atau 'external'"
     ]);
     exit();
 }
@@ -56,7 +62,7 @@ $conn = $db->connect();
 
 try {
     // Pastikan produk ada dan belum dihapus
-    $checkStmt = $conn->prepare("SELECT id FROM products WHERE id = ? AND is_deleted = 0");
+    $checkStmt = $conn->prepare("SELECT id FROM products WHERE id = ? AND isDeleted = 0");
     $checkStmt->bind_param("i", $id);
     $checkStmt->execute();
     $checkResult = $checkStmt->get_result();
@@ -84,28 +90,32 @@ try {
             ]);
             exit();
         }
-        $image_url = $saveResult['db_path'];
-        $url_type = 'local';
+        $imageUrl = $saveResult['db_path'];
+        $urlType = 'local';
     } else {
-        $image_url = ImagePathResolver::normalizeToDbPath($image_url, $url_type);
+        // Jika urlType 'local' tapi tidak ada base_64 maupun imageUrl, fallback ke 'external'
+        if ($urlType === 'local' && $imageUrl === '') {
+            $urlType = 'external';
+        }
+        $imageUrl = ImagePathResolver::normalizeToDbPath($imageUrl, $urlType);
     }
 
     $stmt = $conn->prepare(
         "UPDATE products
-         SET name = ?, description = ?, stock = ?, selling_price = ?, purchase_price = ?,
-             image_url = ?, url_type = ?, category_id = ?
-         WHERE id = ? AND is_deleted = 0"
+         SET name = ?, description = ?, stock = ?, sellingPrice = ?, purchasePrice = ?,
+             imageUrl = ?, urlType = ?, kategori = ?
+         WHERE id = ? AND isDeleted = 0"
     );
     $stmt->bind_param(
         "ssiiissii",
         $name,
         $description,
         $stock,
-        $selling_price,
-        $purchase_price,
-        $image_url,
-        $url_type,
-        $category_id,
+        $sellingPrice,
+        $purchasePrice,
+        $imageUrl,
+        $urlType,
+        $kategori,
         $id
     );
 
@@ -113,8 +123,8 @@ try {
         $arr = [
             "result" => "success",
             "message" => "Produk berhasil diperbarui",
-            "image_url" => ImagePathResolver::resolveProductUrl($image_url, $url_type, $id),
-            "url_type" => $url_type
+            "imageUrl" => ImagePathResolver::resolveProductUrl($imageUrl, $urlType, $id),
+            "urlType" => $urlType
         ];
     } else {
         $arr = [

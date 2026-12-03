@@ -198,7 +198,7 @@ try {
 
     // 2. Ambil data produk, kunci baris (FOR UPDATE), validasi stok, dan hitung subtotal & total
     $productStmt = $conn->prepare(
-        "SELECT id, name, stock, purchase_price, selling_price, is_deleted
+        "SELECT id, name, stock, purchasePrice, sellingPrice, isDeleted
          FROM products
          WHERE id = ?
          FOR UPDATE"
@@ -213,7 +213,7 @@ try {
         $productResult = $productStmt->get_result();
         $product = $productResult->fetch_assoc();
 
-        if (!$product || (int) $product['is_deleted'] === 1) {
+        if (!$product || (int) $product['isDeleted'] === 1) {
             $productStmt->close();
             $conn->rollback();
             $inTransaction = false;
@@ -238,8 +238,8 @@ try {
             exit();
         }
 
-        $purchasePrice = (int) $product['purchase_price'];
-        $sellingPrice = (int) $product['selling_price'];
+        $purchasePrice = (int) $product['purchasePrice'];
+        $sellingPrice = (int) $product['sellingPrice'];
         $subtotal = $sellingPrice * $quantity;
         $totalTransaksi += $subtotal;
 

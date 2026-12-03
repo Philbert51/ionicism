@@ -51,17 +51,17 @@ CREATE TABLE products (
     name VARCHAR(255) NOT NULL,
     description TEXT NULL,
     stock INT NOT NULL DEFAULT 0,
-    selling_price INT NOT NULL,
-    purchase_price INT NOT NULL,
-    image_url TEXT NULL,
-    url_type ENUM('local', 'external') NOT NULL DEFAULT 'external',
-    category_id INT NOT NULL,
-    is_deleted TINYINT(1) NOT NULL DEFAULT 0, -- 0 = aktif, 1 = soft delete (disembunyikan)
+    sellingPrice INT NOT NULL,
+    purchasePrice INT NOT NULL,
+    imageUrl TEXT NULL,
+    urlType ENUM('local', 'external') NOT NULL DEFAULT 'external',
+    kategori INT NOT NULL,
+    isDeleted TINYINT(1) NOT NULL DEFAULT 0, -- 0 = aktif, 1 = soft delete (disembunyikan)
 
-    INDEX idx_products_category_id (category_id),
-    INDEX idx_products_is_deleted (is_deleted),
+    INDEX idx_products_category_id (kategori),
+    INDEX idx_products_is_deleted (isDeleted),
     CONSTRAINT fk_products_category
-        FOREIGN KEY (category_id) REFERENCES categories(id)
+        FOREIGN KEY (kategori) REFERENCES categories(id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
