@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AccountService } from '../account-service';
 import { AnimationController } from "@ionic/angular";
 import { ChangeDetectorRef } from '@angular/core';
+import { Dexieservice } from '../dexieservice';
 
 // halaman daftar produk dengan pencarian dan tombol hapus
 @Component({
@@ -24,7 +25,8 @@ export class ProductPage implements OnInit {
     private router: Router,
     private accountService: AccountService,
     private animCtrl: AnimationController,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private dex: Dexieservice
   ) {
     
   }
@@ -66,6 +68,7 @@ export class ProductPage implements OnInit {
         this.products = this.productService.product; // <-- langsung isi variabel untuk *ngFor
         this.productsLength = this.getNotDeletedProductCount();
         this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
+        this.saveToDB(this.originalProductList);
       },
       (error) => {
         console.error(error.error?.message || error);
@@ -123,4 +126,12 @@ export class ProductPage implements OnInit {
       });
     }
   }
+
+  saveToDB(products: any[]){
+    this.dex.saveProduct(products).then(()=>
+    {
+      console.log("data masuk")
+    }).catch(error => {console.log("error: "+error)})
+  }
+  
 }
