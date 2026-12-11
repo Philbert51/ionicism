@@ -51,7 +51,7 @@ export class LocationPage implements OnInit {
         }
         this.cdr.markForCheck()
       }
-    )
+    );
   }
 
   initializeMap() {

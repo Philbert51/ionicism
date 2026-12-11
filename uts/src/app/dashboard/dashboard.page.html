@@ -15,10 +15,9 @@
       <ion-title size="large">Dashboard</ion-title>
     </ion-toolbar>
   </ion-header>
-
-  <ion-button expand="block" (click)="ngOnInit()" class="ion-margin" color="secondary">
+  <!-- <ion-button expand="block" (click)="ngOnInit()" class="ion-margin" color="secondary">
     Refresh
-  </ion-button>
+  </ion-button> -->
   <ion-text color="primary">
     <h1>Hello, {{username}}!</h1>
   </ion-text>
@@ -67,7 +66,7 @@
               <ion-text>Item Terjual</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>{{ countItemsQtyTotal() }}</ion-text>
+              <ion-text>{{ todaysItemsSold }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -122,7 +121,7 @@
               <ion-text>Jumlah Produk di Toko</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>{{ getNotDeletedProductCount() }}</ion-text>
+              <ion-text>{{ numOfProducts }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>

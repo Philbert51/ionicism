@@ -1,4 +1,6 @@
-import { Service } from '@angular/core';
+import { Service, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
 
 // satu penjualan, tetap aktif sampai kasir mengonfirmasinya
 // one sale, it stays active until the cashier confirms it
@@ -50,6 +52,8 @@ interface Product {
 // shared by every page that injects it, so all pages see the same transactions
 @Service()
 export class TransactionService {
+    private http = inject(HttpClient);
+
     transactions: Transactions[] = [ // daftar semua transaksi, berisi data contoh yang hanya tersimpan di memori dan hilang saat aplikasi dimuat ulang
         {
             // Tahun lalu
@@ -424,6 +428,14 @@ export class TransactionService {
         return null; // no transaction has this id
     }
 
+
+// UAS - Dashboard Methods
+    getDashboardSummary() {
+        return this.http.get("http://70.153.25.84/simobile/get_dashboard.php");
+    }
+// ===
+
+// UTS - Dashboard Methods
     // Andrea add method utk hitung pendapatan, jumlah transaksi, keuntungan di hari ini atau periode tertentu
     countRevenue(forToday: boolean, filterMonth: number = -1, filterYear: number = -1): number {
         // menjumlahkan total transaksi yang sudah selesai dalam satu periode
@@ -665,6 +677,7 @@ export class TransactionService {
             return result;
         }
     }
+// ===
 
     // menambahkan produk ke keranjang aktif, kalau produk sudah ada maka jumlahnya yang ditambah
     //abi add method tambah ke Produk
