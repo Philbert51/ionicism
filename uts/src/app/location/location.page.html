@@ -1,0 +1,37 @@
+<ion-header [translucent]="true">
+  <ion-toolbar>
+    <ion-title>Lokasi Toko</ion-title>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <ion-header collapse="condense">
+    <ion-toolbar>
+      <ion-title size="large">location</ion-title>
+    </ion-toolbar>
+  </ion-header>
+  <ion-list lines="none">
+    <ion-item>
+      <ion-card *ngIf="!selectedLocation">
+        <ion-card-content>
+            <ion-label>Klik salah satu lokasi untuk menampilkan detail cabang</ion-label>
+        </ion-card-content>
+      </ion-card>
+      <ion-card *ngIf="selectedLocation">
+        <ion-card-header>
+          <h3>{{ selectedLocation.name }}</h3>
+        </ion-card-header>
+        <ion-card-content>
+          <ion-label><b>Alamat:</b> {{  selectedLocation.address }}</ion-label>
+          <ion-label><b>Jam Operasional:</b> {{  selectedLocation.open_time.slice(0, 5)  }} - {{ selectedLocation.close_time.slice(0, 5) }}</ion-label>
+        </ion-card-content>
+      </ion-card>
+    </ion-item>
+    <ion-item>
+      <div id="map"></div>
+    </ion-item>
+  </ion-list>
+</ion-content>

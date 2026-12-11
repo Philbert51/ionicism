@@ -9,6 +9,13 @@
     <ion-content class="ion-padding">
       <ion-list>
         <ion-menu-toggle>
+          <ion-item routerLink="/location">
+            <ion-icon name="location" slot="start"></ion-icon>
+            <ion-label>Lokasi Toko</ion-label>
+          </ion-item>
+        </ion-menu-toggle>
+
+        <ion-menu-toggle>
           <ion-item routerLink="/settings">
             <ion-icon name="settings" slot="start"></ion-icon>
             <ion-label>Pengaturan</ion-label>
@@ -32,34 +39,34 @@
     </ion-content>
   </ion-menu>
 
-    <div class="ion-page" id="main-content">
-      <div style="position: relative; flex: 1;">
-        <ion-router-outlet></ion-router-outlet>
-      </div>
-    
-      <!-- ion footer pengganti ion tabs agar tidak konflik -->
-      <ion-footer *ngIf="accountService.isLogin">
-        <ion-tab-bar>
-          <ion-tab-button routerLink="/dashboard" routerLinkActive="tab-selected">
-            <ion-icon name="home"></ion-icon>
-            <ion-label>Dashboard</ion-label>
-          </ion-tab-button>
-    
-          <ion-tab-button routerLink="/product" routerLinkActive="tab-selected">
-            <ion-icon name="pricetags"></ion-icon>
-            <ion-label>Produk</ion-label>
-          </ion-tab-button>
-    
-          <ion-tab-button routerLink="/transactionhistory" routerLinkActive="tab-selected">
-            <ion-icon name="receipt"></ion-icon>
-            <ion-label>Transaksi</ion-label>
-          </ion-tab-button>
-    
-          <ion-tab-button routerLink="/profile" routerLinkActive="tab-selected">
-            <ion-icon name="person"></ion-icon>
-            <ion-label>Profile</ion-label>
-          </ion-tab-button>
-        </ion-tab-bar>
-      </ion-footer>
+  <div class="ion-page" id="main-content">
+    <div style="position: relative; flex: 1;">
+      <ion-router-outlet></ion-router-outlet>
     </div>
+
+    <!-- ion footer pengganti ion tabs agar tidak konflik -->
+    <ion-footer *ngIf="accountService.isLogin">
+      <ion-tab-bar>
+        <ion-tab-button routerLink="/dashboard" routerLinkActive="tab-selected">
+          <ion-icon name="home"></ion-icon>
+          <ion-label>Dashboard</ion-label>
+        </ion-tab-button>
+
+        <ion-tab-button routerLink="/product" routerLinkActive="tab-selected">
+          <ion-icon name="pricetags"></ion-icon>
+          <ion-label>Produk</ion-label>
+        </ion-tab-button>
+
+        <ion-tab-button routerLink="/transactionhistory" routerLinkActive="tab-selected">
+          <ion-icon name="receipt"></ion-icon>
+          <ion-label>Transaksi</ion-label>
+        </ion-tab-button>
+
+        <ion-tab-button routerLink="/profile" routerLinkActive="tab-selected">
+          <ion-icon name="person"></ion-icon>
+          <ion-label>Profile</ion-label>
+        </ion-tab-button>
+      </ion-tab-bar>
+    </ion-footer>
+  </div>
 </ion-app>
