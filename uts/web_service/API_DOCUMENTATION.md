@@ -259,6 +259,7 @@ Endpoint transaksi beroperasi pada tabel `transactions` dan tabel pivot `transac
 | `user_id` | `INT` | Tidak | — | Foreign Key ke `users(id)` |
 | `tanggal` | `DATETIME` | Tidak | `CURRENT_TIMESTAMP` | Waktu transaksi dibuat |
 | `total_transaksi` | `BIGINT` | Tidak | `0` | Total seluruh subtotal item dalam transaksi |
+| `is_completed` | `TINYINT` | Tidak | `0` | Status transaksi (`0` = belum selesai/keranjang, `1` = selesai) |
 
 | Kolom (`transaction_products`) | Tipe SQL | Nullable | Default | Keterangan |
 | :--- | :--- | :--- | :--- | :--- |
@@ -832,6 +833,7 @@ Membuat transaksi penjualan baru pada tabel `transactions`, menyimpan seluruh de
 | `items` | Body | `array` \| `string` | **Ya** | — | Minimal 1 produk. Mendukung string koma (`"1,2,3"`), array ID (`[1,2,3]`), array of objects (`[{"product_id":1,"quantity":5}]` / `[{"id":1,"quantity":5}]`), atau JSON string. |
 | `quantities` | Body | `array` \| `string` | Tidak | `1` per item | Opsional saat `items` berupa daftar ID (`"1,2,3"` atau `[1,2,3]`). Bisa berupa string koma (`"5,2,1"`) atau array (`[5,2,1]`). Jumlah elemen harus sama dengan `items` dan tiap nilai > 0. |
 | `tanggal` | Body | `string` | Tidak | `NOW()` | Opsional, format `YYYY-MM-DD HH:MM:SS` atau ISO 8601 (`2026-12-02T21:30:00`). |
+| `is_completed` *(alias `isCompleted`)* | Body | `int` \| `bool` | Tidak | `0` | Status selesai transaksi (`0`/`false` atau `1`/`true`). |
 
 #### Contoh Penggunaan
 
@@ -911,6 +913,7 @@ this.http.post<any>(`${this.baseUrl}/add_transaction.php`, payload).subscribe(re
     "user_id": 1,
     "tanggal": "2026-12-02 21:35:00",
     "total_transaksi": 24500,
+    "is_completed": true,
     "items": [
       {
         "product_id": 1,
@@ -982,7 +985,7 @@ Mengambil daftar riwayat transaksi beserta `username` kasir, perhitungan `total_
    - Memvalidasi setiap query parameter opsional yang dikirim (`id`, `user_id`, `today`, `date`, `month`, `year`, `start_date`, `end_date`). Jika format tidak valid (misalnya `month=13` atau `date=2026/10/08`), server langsung mengembalikan HTTP `400`.
 2. **Query 1 — Ambil Header Transaksi**:
    ```sql
-   SELECT t.id, t.user_id, u.username, t.tanggal, t.total_transaksi
+   SELECT t.id, t.user_id, u.username, t.tanggal, t.total_transaksi, t.is_completed
    FROM transactions t
    INNER JOIN users u ON t.user_id = u.id
    [WHERE <filter dinamis>]
@@ -1010,6 +1013,7 @@ Semua parameter bersifat **opsional** dan dapat dikombinasikan:
 | `year` | Query (`$_GET`) | `int` | Tidak | Filter tahun transaksi (`1970`–`2100`, contoh: `2026`). |
 | `start_date` | Query (`$_GET`) | `string` | Tidak | Batas tanggal awal inklusif (`DATE(t.tanggal) >= start_date`), format `YYYY-MM-DD`. |
 | `end_date` | Query (`$_GET`) | `string` | Tidak | Batas tanggal akhir inklusif (`DATE(t.tanggal) <= end_date`), format `YYYY-MM-DD`. |
+| `is_completed` | Query (`$_GET`) | `0` \| `1` \| `bool` | Tidak | Filter status selesai transaksi (`0`/`false` atau `1`/`true`). |
 
 #### Contoh Penggunaan
 
@@ -1065,6 +1069,7 @@ getTransactionFiltered(filterMonthZeroBased: number, filterYear: number) {
     "username": "admin",
     "tanggal": "2025-08-17 07:15:00",
     "total_transaksi": 24500,
+    "is_completed": true,
     "total_profit": 5500,
     "items": [
       {
@@ -1111,6 +1116,7 @@ getTransactionFiltered(filterMonthZeroBased: number, filterYear: number) {
 | `username` | `string` | Username user hasil `JOIN` tabel `users` |
 | `tanggal` | `string` | Tanggal & waktu transaksi (`YYYY-MM-DD HH:MM:SS`) |
 | `total_transaksi` | `number` | Total nominal transaksi |
+| `is_completed` | `boolean` | Status selesai transaksi (`false` = belum selesai, `true` = selesai) |
 | `total_profit` | `number` | Total keuntungan transaksi (jumlah `profit` seluruh `items`) |
 | `items` | `array` | Daftar produk yang dibeli dalam transaksi ini |
 | `items[].product_id` | `number` | ID produk |

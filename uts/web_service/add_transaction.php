@@ -157,6 +157,34 @@ if (isset($input['tanggal']) && trim((string) $input['tanggal']) !== '') {
     }
 }
 
+// Opsional: status selesai transaksi (default: 0 sesuai DEFAULT 0 di tabel transactions)
+$isCompleted = 0;
+$hasIsCompleted = array_key_exists('is_completed', $input) || array_key_exists('isCompleted', $input);
+if ($hasIsCompleted) {
+    $rawCompleted = $input['is_completed'] ?? $input['isCompleted'];
+    if ($rawCompleted !== null && $rawCompleted !== '') {
+        if (is_bool($rawCompleted)) {
+            $isCompleted = $rawCompleted ? 1 : 0;
+        } elseif (is_int($rawCompleted) && ($rawCompleted === 0 || $rawCompleted === 1)) {
+            $isCompleted = $rawCompleted;
+        } else {
+            $normalizedCompleted = strtolower(trim((string) $rawCompleted));
+            if ($normalizedCompleted === '1' || $normalizedCompleted === 'true') {
+                $isCompleted = 1;
+            } elseif ($normalizedCompleted === '0' || $normalizedCompleted === 'false') {
+                $isCompleted = 0;
+            } else {
+                http_response_code(400);
+                echo json_encode([
+                    "result" => "error",
+                    "message" => "Field is_completed harus bernilai 0, 1, true, atau false"
+                ]);
+                exit();
+            }
+        }
+    }
+}
+
 $parsed = parseItems($input['items'] ?? null, $input['quantities'] ?? null);
 if (isset($parsed['error'])) {
     http_response_code(400);
@@ -257,14 +285,14 @@ try {
     // 3. Simpan header transaksi
     if ($tanggal !== null) {
         $txStmt = $conn->prepare(
-            "INSERT INTO transactions (user_id, tanggal, total_transaksi) VALUES (?, ?, ?)"
+            "INSERT INTO transactions (user_id, tanggal, total_transaksi, is_completed) VALUES (?, ?, ?, ?)"
         );
-        $txStmt->bind_param("isi", $userId, $tanggal, $totalTransaksi);
+        $txStmt->bind_param("isii", $userId, $tanggal, $totalTransaksi, $isCompleted);
     } else {
         $txStmt = $conn->prepare(
-            "INSERT INTO transactions (user_id, tanggal, total_transaksi) VALUES (?, NOW(), ?)"
+            "INSERT INTO transactions (user_id, tanggal, total_transaksi, is_completed) VALUES (?, NOW(), ?, ?)"
         );
-        $txStmt->bind_param("ii", $userId, $totalTransaksi);
+        $txStmt->bind_param("iii", $userId, $totalTransaksi, $isCompleted);
     }
     $txStmt->execute();
     $transactionId = $conn->insert_id;
@@ -318,6 +346,7 @@ try {
             "user_id" => $userId,
             "tanggal" => $tanggal,
             "total_transaksi" => $totalTransaksi,
+            "is_completed" => (bool) $isCompleted,
             "items" => $resolvedItems
         ]
     ]);

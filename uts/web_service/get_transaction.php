@@ -131,12 +131,31 @@ if (isset($_GET['end_date']) && trim($_GET['end_date']) !== '') {
     $params[] = $endDate;
 }
 
+if (isset($_GET['is_completed']) && trim((string) $_GET['is_completed']) !== '') {
+    $rawCompleted = strtolower(trim((string) $_GET['is_completed']));
+    if ($rawCompleted === '1' || $rawCompleted === 'true') {
+        $isCompletedFilter = 1;
+    } elseif ($rawCompleted === '0' || $rawCompleted === 'false') {
+        $isCompletedFilter = 0;
+    } else {
+        http_response_code(400);
+        echo json_encode([
+            "result" => "error",
+            "message" => "Parameter is_completed harus bernilai 0, 1, true, atau false"
+        ]);
+        exit();
+    }
+    $conditions[] = "t.is_completed = ?";
+    $types .= "i";
+    $params[] = $isCompletedFilter;
+}
+
 $db = new Database();
 $conn = $db->connect();
 
 try {
     // 1. Ambil daftar header transaksi beserta username kasir/user
-    $sql = "SELECT t.id, t.user_id, u.username, t.tanggal, t.total_transaksi
+    $sql = "SELECT t.id, t.user_id, u.username, t.tanggal, t.total_transaksi, t.is_completed
             FROM transactions t
             INNER JOIN users u ON t.user_id = u.id";
 
@@ -166,6 +185,7 @@ try {
             "username" => $row['username'],
             "tanggal" => $row['tanggal'],
             "total_transaksi" => (int) $row['total_transaksi'],
+            "is_completed" => (bool) $row['is_completed'],
             "total_profit" => 0,
             "items" => []
         ];
