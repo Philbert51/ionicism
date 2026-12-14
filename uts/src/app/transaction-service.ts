@@ -1,4 +1,6 @@
-import { Service } from '@angular/core';
+import { Service, inject } from '@angular/core';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Observable } from 'rxjs';
 
 // satu penjualan, tetap aktif sampai kasir mengonfirmasinya
 // one sale, it stays active until the cashier confirms it
@@ -16,7 +18,7 @@ interface Transactions {
     isCompleted: boolean; // false means this is the active cart
 
     // daftar barang yang dibeli dalam transaksi ini
-    // produk: [
+    // items: [
     //     {
     //         id: number,
     //         quantity: number,
@@ -24,13 +26,13 @@ interface Transactions {
     //     }
     // ];
     // Andrea edit from Abi
-    produk: Product[]; // items bought in this transaction
+    items: Product[]; // items bought in this transaction
 }
 
 // satu baris barang di dalam sebuah transaksi
 // Andrea edit
 interface Product {
-    // id produk, terhubung ke product service
+    // id items, terhubung ke product service
     id: number, // product id, links to the product service
 
     // harga beli yang dibayar toko, dipakai untuk menghitung keuntungan
@@ -50,6 +52,14 @@ interface Product {
 // shared by every page that injects it, so all pages see the same transactions
 @Service()
 export class TransactionService {
+    private http = inject(HttpClient);
+
+    cart: any = {
+        tanggal: new Date(),
+        totalTransaksi: 0,
+        isCompleted: false,
+        items: []
+    }
     transactions: Transactions[] = [ // daftar semua transaksi, berisi data contoh yang hanya tersimpan di memori dan hilang saat aplikasi dimuat ulang
         {
             // Tahun lalu
@@ -57,7 +67,7 @@ export class TransactionService {
             tanggal: new Date('2025-08-17T07:15:00'),
             totalTransaksi: 24500,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 1, // Indomie
                     purchasePrice: 2800,
@@ -79,7 +89,7 @@ export class TransactionService {
             tanggal: new Date('2025-10-25T09:30:00'),
             totalTransaksi: 21000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 2, // Roti Aoka
                     purchasePrice: 2200,
@@ -101,7 +111,7 @@ export class TransactionService {
             tanggal: new Date('2025-10-29T12:45:00'),
             totalTransaksi: 15000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 6, // Kopi Kapal Api
                     purchasePrice: 1100,
@@ -116,7 +126,7 @@ export class TransactionService {
             tanggal: new Date('2025-11-11T15:20:00'),
             totalTransaksi: 46500,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 3, // Roma Kelapa
                     purchasePrice: 10500,
@@ -139,7 +149,7 @@ export class TransactionService {
             tanggal: new Date('2026-09-07T08:10:00'),
             totalTransaksi: 67000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 8, // Lampu Philips
                     purchasePrice: 30000,
@@ -161,7 +171,7 @@ export class TransactionService {
             tanggal: new Date('2026-09-13T11:00:00'),
             totalTransaksi: 45000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 9, // Laci Plastik
                     purchasePrice: 35000,
@@ -176,7 +186,7 @@ export class TransactionService {
             tanggal: new Date('2026-09-13T14:30:00'),
             totalTransaksi: 23500,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 10, // Sapu Ijuk
                     purchasePrice: 15000,
@@ -198,7 +208,7 @@ export class TransactionService {
             tanggal: new Date('2026-09-17T16:45:00'),
             totalTransaksi: 32500,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 11, // Buku Tulis
                     purchasePrice: 3500,
@@ -221,7 +231,7 @@ export class TransactionService {
             tanggal: new Date('2026-10-01T19:15:00'), // Malam hari
             totalTransaksi: 13000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 14, // Paramex
                     purchasePrice: 2200,
@@ -243,7 +253,7 @@ export class TransactionService {
             tanggal: new Date('2026-10-01T06:30:00'),
             totalTransaksi: 57500,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 1, // Indomie
                     purchasePrice: 2800,
@@ -272,7 +282,7 @@ export class TransactionService {
             tanggal: new Date('2026-10-02T09:10:00'),
             totalTransaksi: 8000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 5, // Teh Pucuk
                     purchasePrice: 3200,
@@ -287,7 +297,7 @@ export class TransactionService {
             tanggal: new Date('2026-10-03T10:45:00'),
             totalTransaksi: 16000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 7, // Baterai ABC
                     purchasePrice: 13000,
@@ -303,7 +313,7 @@ export class TransactionService {
             tanggal: new Date('2026-10-08T12:00:00'),
             totalTransaksi: 45000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 11, // Buku Tulis
                     purchasePrice: 3500,
@@ -318,7 +328,7 @@ export class TransactionService {
             tanggal: new Date('2026-10-08T13:20:00'),
             totalTransaksi: 15500,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 13, // Tolak Angin
                     purchasePrice: 3800,
@@ -347,7 +357,7 @@ export class TransactionService {
             tanggal: new Date('2026-10-08T15:05:00'),
             totalTransaksi: 16000,
             isCompleted: true,
-            produk: [
+            items: [
                 {
                     id: 3, // Roma Kelapa
                     purchasePrice: 10500,
@@ -365,8 +375,21 @@ export class TransactionService {
             ]
         }
     ];
+    getAllTransactions(): Observable<any>{
+        return this.http.get("http://70.153.25.84/simobile/get_transaction.php");
+    }
 
+    addTransaction(
+        p_userId: string,
+        p_items: string
+    ): Observable<any>{
+        const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
 
+    body.set('user_id', p_userId);
+    body.set('items', p_items);
+        return this.http.post('http://70.153.25.84/simobile/add_transaction.php', body.toString(), { headers});
+    }
     // Andrea add get methods
     getTransactionToday(): Transactions[] {
         // mengambil transaksi yang sudah selesai pada hari ini
@@ -523,8 +546,8 @@ export class TransactionService {
                     // tanggal, bulan dan tahun harus cocok semuanya
                     if (date.getDate() == today.getDate() && date.getMonth() == today.getMonth() && date.getFullYear() == today.getFullYear()) {
                         // periksa setiap barang di dalam transaksi
-                        for (let j in this.transactions[i].produk) {
-                            let product = this.transactions[i].produk[j];
+                        for (let j in this.transactions[i].items) {
+                            let product = this.transactions[i].items[j];
 
                             // tambahkan keuntungan dari satu baris barang
                             profit += (product.sellingPrice - product.purchasePrice) * product.quantity;
@@ -541,8 +564,8 @@ export class TransactionService {
                 if (this.transactions[i].isCompleted) {
                     let date = this.transactions[i].tanggal;
                     if (date.getMonth() == filterMonth && date.getFullYear() == filterYear) {
-                        for (let j in this.transactions[i].produk) {
-                            let product = this.transactions[i].produk[j];
+                        for (let j in this.transactions[i].items) {
+                            let product = this.transactions[i].items[j];
                             profit += (product.sellingPrice - product.purchasePrice) * product.quantity;
                         }
                     }
@@ -552,15 +575,15 @@ export class TransactionService {
         return profit;
     }
 
-    // mencari produk terlaris, hasilnya berisi id produk dan jumlah terjual, atau null kalau tidak ada penjualan
-    // Andrea add method utk ambil produk terlaris hr ini dan all time
+    // mencari items terlaris, hasilnya berisi id items dan jumlah terjual, atau null kalau tidak ada penjualan
+    // Andrea add method utk ambil items terlaris hr ini dan all time
     // EDIT BARU: betulin bug kalau transaksinya ngga ada
     getBestSellingProduct(isAllTime: boolean) {
-        // rekap per produk, setiap entri berisi id produk dan total jumlah yang terjual
+        // rekap per items, setiap entri berisi id items dan total jumlah yang terjual
         let recapProductQty: any[] = []; // one entry per product, holds the product id and the total quantity sold
         let product; // barang yang sedang diperiksa di dalam perulangan
 
-        // true kalau produk ini sudah punya entri di rekap
+        // true kalau items ini sudah punya entri di rekap
         let isFound: boolean = false; // true when the product already has an entry in the recap
 
         // perulangan berlapis: transaksi, lalu barang, lalu rekap, menambah entri yang sudah ada atau membuat entri baru
@@ -570,14 +593,14 @@ export class TransactionService {
                 // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
                 if (this.transactions[i].isCompleted) {
                     // periksa setiap barang di dalam transaksi
-                    for (let j in this.transactions[i].produk) {
-                        product = this.transactions[i].produk[j];
+                    for (let j in this.transactions[i].items) {
+                        product = this.transactions[i].items[j];
                         isFound = false;
 
-                        // cari apakah produk ini sudah ada di rekap
+                        // cari apakah items ini sudah ada di rekap
                         for (let k in recapProductQty) {
                             if (recapProductQty[k].id == product.id) {
-                                // produk sudah ada di rekap, jadi tambahkan jumlahnya
+                                // items sudah ada di rekap, jadi tambahkan jumlahnya
                                 recapProductQty[k].qty += product.quantity;
                                 isFound = true;
 
@@ -586,7 +609,7 @@ export class TransactionService {
                             }
                         }
 
-                        // produk ini muncul pertama kali, jadi buat entrinya
+                        // items ini muncul pertama kali, jadi buat entrinya
                         // first time this product shows up, so start its entry
                         if (!isFound) {
                             recapProductQty.push(
@@ -600,7 +623,7 @@ export class TransactionService {
                 }
             }
         }
-        // else untuk cari produk terlaris hr ini
+        // else untuk cari items terlaris hr ini
         else {
             const today = new Date(); // tanggal dan waktu saat ini, dipakai sebagai pembanding
             for (let i in this.transactions) {
@@ -611,11 +634,11 @@ export class TransactionService {
                     // hanya transaksi hari ini yang dihitung
                     if (date.getDate() == today.getDate() && date.getMonth() == today.getMonth() && date.getFullYear() == today.getFullYear()) {
                         // periksa setiap barang di dalam transaksi
-                        for (let j in this.transactions[i].produk) {
-                            product = this.transactions[i].produk[j];
+                        for (let j in this.transactions[i].items) {
+                            product = this.transactions[i].items[j];
                             isFound = false;
 
-                            // cari apakah produk ini sudah ada di rekap
+                            // cari apakah items ini sudah ada di rekap
                             for (let k in recapProductQty) {
                                 if (recapProductQty[k].id == product.id) {
                                     recapProductQty[k].qty += product.quantity;
@@ -626,7 +649,7 @@ export class TransactionService {
                                 }
                             }
 
-                            // produk ini muncul pertama kali, jadi buat entrinya
+                            // items ini muncul pertama kali, jadi buat entrinya
                             // first time this product shows up, so start its entry
                             if (!isFound) {
                                 recapProductQty.push(
@@ -656,7 +679,7 @@ export class TransactionService {
                 }
             }
 
-            // yang dikembalikan hanya id produk dan jumlahnya, bukan namanya
+            // yang dikembalikan hanya id items dan jumlahnya, bukan namanya
             // only the product id and quantity are returned, not the name
             let result = {
                 productId: max.id,
@@ -666,11 +689,11 @@ export class TransactionService {
         }
     }
 
-    // menambahkan produk ke keranjang aktif, kalau produk sudah ada maka jumlahnya yang ditambah
-    //abi add method tambah ke Produk
+    // menambahkan items ke keranjang aktif, kalau items sudah ada maka jumlahnya yang ditambah
+    //abi add method tambah ke items
     addToProduct(p_id: number, p_purchasePrice: number,
         p_sellingPrice: number, p_quantity: number, p_subtotal: number,) {
-        // true kalau produk sudah ada di keranjang
+        // true kalau items sudah ada di keranjang
         // true when the product is already in the cart
         let productAdded = false;
 
@@ -678,22 +701,22 @@ export class TransactionService {
         // finds the active transaction, the one that is not completed, and works only on it
         for (let i = 0; i < this.transactions.length; i++) {
             if (this.transactions[i].isCompleted == false) {
-                //cek apakah produk sudah ada
-                for (let j = 0; j < this.transactions[i].produk.length; j++) {
-                    if (this.transactions[i].produk[j].id == p_id) {
-                        // produk sudah ada di keranjang, jadi naikkan jumlah dan subtotalnya, jangan buat baris kedua
+                //cek apakah items sudah ada
+                for (let j = 0; j < this.transactions[i].items.length; j++) {
+                    if (this.transactions[i].items[j].id == p_id) {
+                        // items sudah ada di keranjang, jadi naikkan jumlah dan subtotalnya, jangan buat baris kedua
                         // product already in the cart, so raise its quantity and subtotal instead of adding a second line
                         productAdded = true;
-                        this.transactions[i].produk[j].quantity += p_quantity
-                        this.transactions[i].produk[j].subtotal += p_subtotal;
+                        this.transactions[i].items[j].quantity += p_quantity
+                        this.transactions[i].items[j].subtotal += p_subtotal;
                         break;
                     }
                 }
 
-                // produk belum ada di keranjang, jadi tambahkan sebagai baris baru
+                // items belum ada di keranjang, jadi tambahkan sebagai baris baru
                 // not found in the cart, so add it as a new line
                 if (!productAdded) {
-                    this.transactions[i].produk.push(
+                    this.transactions[i].items.push(
                         {
                             id: p_id,
                             purchasePrice: p_purchasePrice,
@@ -703,10 +726,10 @@ export class TransactionService {
                         }
                     );
                 }
-
+                
                 // hanya untuk debug
                 console.log(this.transactions[i]); // debug output only
-                console.log(this.transactions[i].produk);
+                console.log(this.transactions[i].items);
 
                 // hanya ada satu transaksi aktif, jadi berhenti setelah menemukannya
                 break; // only one active transaction exists, so stop after it
@@ -718,7 +741,7 @@ export class TransactionService {
     initializeTransaction() {
         // transaksi terakhir punya id tertinggi, jadi id baru adalah id itu ditambah satu
         // the last transaction has the highest id, so the new id is that plus one
-        let lastId = this.transactions[this.transactions.length - 1]?.id ?? 0;
+        let lastId = this.transactions.reduce((max, t) => Math.max(max, t.id), 0);
         let isTransaksiActive = false; // true kalau sudah ada transaksi yang belum selesai
 
         // cari transaksi yang belum selesai
@@ -739,45 +762,50 @@ export class TransactionService {
                     tanggal: new Date(),
                     totalTransaksi: 0,
                     isCompleted: false,
-                    produk: []
+                    items: []
                 })
         }
 
     }
 
-    // menghapus satu produk dari satu transaksi saja, transaksi lain tidak ikut berubah
-    deleteProduk(id: number, idTransaksi: number) {
-        let transaksi = this.getTransactionById(idTransaksi); // transaksi yang keranjangnya sedang diedit, bisa null
+    // menghapus satu items dari satu transaksi saja, transaksi lain tidak ikut berubah
+    deleteitems(id: number) {
+        // let transaksi = this.getTransactionById(idTransaksi); // transaksi yang keranjangnya sedang diedit, bisa null
 
-        // hanya lanjut kalau transaksinya ditemukan
-        if(transaksi != null){
-            // cari baris produk dengan id yang sama di dalam transaksi ini
-            for (let i = 0; i < transaksi.produk.length; i++) {
-                if(transaksi.produk[i].id == id){
-                    // hapus baris produk tersebut dari daftar
-                    transaksi.produk.splice(i,1);
+        // // hanya lanjut kalau transaksinya ditemukan
+        // if(transaksi != null){
+        //     // cari baris items dengan id yang sama di dalam transaksi ini
+        //     for (let i = 0; i < transaksi.items.length; i++) {
+        //         if(transaksi.items[i].id == id){
+        //             // hapus baris items tersebut dari daftar
+        //             transaksi.items.splice(i,1);
 
-                    // berhenti setelah produk ditemukan dan dihapus
-                    break;
-                }
+        //             // berhenti setelah items ditemukan dan dihapus
+        //             break;
+        //         }
+        // }
+       //}
+        for(let i = 0; i<  this.cart.items.length; i++){
+            if(this.cart.items[i].id == id){
+                this.cart.items.splice(i,1);
+                break;
+            }
         }
-        }
-
         // pemberitahuan ke pengguna bahwa data sudah dihapus
         alert('Data Berhasil Dihapus!');
     }
 
     // mengonfirmasi transaksi aktif: menjumlahkan semua subtotal lalu menandainya selesai
-    confirmTransaction(p_transactionId: number, p_produk: any[]) {
+    confirmTransaction(p_transactionId: number, p_items: any[]) {
         let activeTransaksi = this.getTransactionById(p_transactionId); // transaksi aktif yang dicari dari id, bisa null
-        let length = p_produk.length; // jumlah baris produk di keranjang
+        let length = p_items.length; // jumlah baris items di keranjang
 
         // hanya lanjut kalau transaksinya ditemukan
         if (activeTransaksi != null) {
-            // jumlahkan subtotal setiap baris produk ke total transaksi
+            // jumlahkan subtotal setiap baris items ke total transaksi
             for (let i = 0; i < length; i++) {
-                //activeTransaksi.produk.push(p_produk[i]);
-                activeTransaksi.totalTransaksi += p_produk[i].subtotal;
+                //activeTransaksi.items.push(p_items[i]);
+                activeTransaksi.totalTransaksi += p_items[i].subtotal;
             }
 
             // tandai selesai, jadi bukan keranjang aktif lagi dan halaman order membuat transaksi baru sebelum penambahan berikutnya
@@ -785,4 +813,21 @@ export class TransactionService {
 
         }
     }
+
+    saveCart(){
+        localStorage.setItem("cart", JSON.stringify(this.cart));
+    }
+    loadCart() {
+    let data = localStorage.getItem('cart');
+
+    if (data != null) {
+        this.transactions = JSON.parse(data);
+
+        for (let i = 0; i < this.transactions.length; i++) {
+            this.cart.tanggal =
+                new Date(this.cart.tanggal);
+        }
+    }
+}
+
 }

@@ -67,9 +67,9 @@
               </div>
 
               <ion-button (click)="TambahKeKeranjang(product.id, product.sellingPrice)"
-                [disabled]="isStockEmpty(product.id)" class="add-cart-button">
+                [disabled]="isStockEmpty(product.id) " class="add-cart-button">
                 <ion-icon slot="start" name="cart"></ion-icon>
-                Tambah ke Keranjang
+                {{quantity(product.id) != 0 ? 'Sudah di keranjang': 'Tambah ke Keranjang'}}
               </ion-button>
             </div>
           </ion-col>

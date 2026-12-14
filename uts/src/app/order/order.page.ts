@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ProductService } from '../product-service';
 import { TransactionService } from '../transaction-service';
 import { CartService } from '../cart-service';
+import { remove } from 'dexie';
 
 // halaman order, tempat memilih produk dan memasukkannya ke keranjang
 @Component({
@@ -16,7 +17,8 @@ export class OrderPage implements OnInit {
   // angular hands this page the shared service instances, so every page works on the same data
   constructor(private productService: ProductService,
     private transactionService: TransactionService,
-    private cartService: CartService) { }
+    private cartService: CartService,
+    private cdr: ChangeDetectorRef) { }
 
 
   // daftar produk yang tampil di layar, diganti hasil pencarian saat sedang mencari
@@ -25,8 +27,6 @@ export class OrderPage implements OnInit {
   // array yang sama dengan milik service, bukan salinan
   transactions: any[] = []; // same array object as the service, not a copy
 
-  // daftar dari cart service, belum dipakai oleh halaman ini
-  cart: any[] = []; // list from the cart service, not used by this page yet
 
   // teks di kotak pencarian, terhubung dua arah dengan ngmodel
   searchQuery: string = ''; // text in the search box, two way bound with ngmodel
@@ -34,21 +34,42 @@ export class OrderPage implements OnInit {
   // daftar lengkap disimpan terpisah supaya semua produk bisa dikembalikan saat pencarian dikosongkan
   originalProductList: any[] = []; // full list kept aside so clearing the search can bring everything back
 
+
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   // isinya adalah referensi ke array milik service, bukan salinan
   // ionic caches this page, so this runs once and not on every visit
   // these are references to the service arrays, not copies
   ngOnInit() {
-    this.refreshData();
-  }
+    //this.refreshData();
+    this.loadProducts();
+    //this.loadCart();
 
+  }
+  ionViewWillEnter() {
+    this.cdr.markForCheck();
+  }
+  loadProducts() {
+    this.productService.getAllProduct().subscribe(
+      (response) => {
+        this.productService.product = response as any[];
+        this.originalProductList = this.productService.product;
+        this.products = this.productService.product; // <-- langsung isi variabel untuk *ngFor
+        //this.productsLength = this.getNotDeletedProductCount();
+        this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
+        //this.saveToDB(this.originalProductList);
+      },
+      (error) => {
+        console.error(error.error?.message || error);
+      }
+    );
+  }
   // mengambil ulang referensi data dari service, juga dipanggil oleh tombol refresh
   refreshData() {
     this.products = this.productService.product;
     this.transactions = this.transactionService.transactions;
     this.originalProductList = this.productService.product;
-    this.cart = this.cartService.cart;
   }
+
 
   // mengembalikan id transaksi yang belum selesai, dipakai oleh tautan tombol keranjang
   // peringatan: hasilnya 0 kalau tidak ada, dan tidak ada transaksi asli dengan id 0
@@ -69,20 +90,20 @@ export class OrderPage implements OnInit {
   // mengembalikan jumlah yang dipilih di kartu produk, bukan stok
   // returns the quantity chosen on the product card, this is not the stock
   quantity(p_productId: number): number {
-    // getproductbyid bisa mengembalikan null, tanda seru ganda setelah p memberi tahu typescript bahwa produknya pasti ada
-    // peringatan: akan error kalau id tidak ditemukan, sama untuk fungsi lain yang memakai tanda seru ganda
-    // getproductbyid can return nothing, the !! after p tells typescript the product exists
-    // warning: it crashes if the id is not found, same for every other method that uses the !! operator
-    let p = this.productService.getProductById(p_productId);
-    let jumlah = p!!.quantity;
-    return jumlah;
+    // return jumlah;
+    for (let i = 0; i < this.transactionService.cart.items.length; i++) {
+      if (p_productId == this.transactionService.cart.items[i].id) {
+        return this.transactionService.cart.items[i].quantity;
+      }
+    }
+    return 0;
   }
 
   // true kalau jumlah pilihan sudah mencapai stok, tombol tambah dinonaktifkan dengan ini
   // true when the chosen quantity reached the stock, the plus button is disabled with this
   isMaxed(p_productId: number): boolean {
     let p = this.productService.getProductById(p_productId);
-    let qty = p!!.quantity;
+    let qty = this.quantity(p_productId)
     let produkStok = p!!.stock;
 
     // kalau masih di bawah stok berarti satu lagi masih boleh dipilih
@@ -95,10 +116,10 @@ export class OrderPage implements OnInit {
   isOne(p_productId: number): Boolean {
     let p = this.productService.getProductById(p_productId);
     let is1 = false; // hasil pemeriksaan, false sampai terbukti jumlahnya satu atau kurang
-
+    let qty = this.quantity(p_productId)
     // hanya diperiksa kalau produknya ditemukan
     if (p != null) {
-      if (p.quantity <= 1) {
+      if (qty < 1) {
         is1 = true;
       }
     }
@@ -108,9 +129,9 @@ export class OrderPage implements OnInit {
   // true kalau tidak ada transaksi yang belum selesai, tombol lihat keranjang dinonaktifkan dengan ini
   isCartEmpty(): Boolean {
     let isEmpty = true; // dianggap kosong sampai ditemukan transaksi yang belum selesai
-    for (let i = 0; i < this.transactions.length; i++) {
+    for (let i = 0; i < this.transactionService.cart.items.length; i++) {
       // ada transaksi yang belum selesai, berarti keranjang tidak kosong
-      if (this.transactions[i].isCompleted == false) {
+      if (this.transactionService.cart.isCompleted == false) {
         isEmpty = false;
       }
     }
@@ -121,54 +142,73 @@ export class OrderPage implements OnInit {
   // kalau belum ada keranjang aktif maka dibuat dulu
   TambahKeKeranjang(p_productId: number, p_productPrice: number) {
     let p = this.productService.getProductById(p_productId);
-    let subtotal: number = p!!.sellingPrice * p!!.quantity; // harga jual dikali jumlah pilihan
-
-    // pastikan ada keranjang aktif sebelum menambah produk
-    this.transactionService.initializeTransaction();
-
-    // tambahkan produk dengan harga dan jumlahnya ke keranjang aktif
-    this.transactionService.addToProduct(p_productId,
-      p!!.purchasePrice,
-      p!!.sellingPrice,
-      p!!.quantity,
-      subtotal
-    );
+    let qty = this.quantity(p_productId)
+    let subtotal: number = p!!.sellingPrice * qty; // harga jual dikali jumlah pilihan
 
     // kurangi stok sebesar jumlah yang dimasukkan ke keranjang
-    if (p!!.quantity <= p!!.stock) {
-      p!!.stock -= p!!.quantity;
-    }
+    // if (qty <= p!!.stock) {
+    //   p!!.stock -= qty;
+    // }
 
-    // kalau jumlah pilihan melebihi sisa stok, turunkan jumlah pilihan menjadi sisa stok
-    if (p!!.quantity > p!!.stock) {
-      p!!.quantity = p!!.stock;
-    }
+    // // kalau jumlah pilihan melebihi sisa stok, turunkan jumlah pilihan menjadi sisa stok
+    // if (qty > p!!.stock) {
+    //   qty = p!!.stock;
+    // }
   }
 
   // menaikkan jumlah pilihan satu, tapi tidak boleh melebihi stok
   TambahQty(p_productId: number) {
     let p = this.productService.getProductById(p_productId);
-    let qty = p!!.quantity;
+    let qty = this.quantity(p_productId)
 
-    // jumlah hanya naik kalau masih di bawah stok
-    if (qty < p!!.stock) {
-      p!!.quantity++;
+    if (qty >= p!!.stock) return;
+
+    let isInCart = false;
+    for(let i = 0; i < this.transactionService.cart.items.length; i++){
+      if(p_productId == this.transactionService.cart.items[i].id){
+        this.transactionService.cart.items[i].quantity++;
+          this.transactionService.cart.items[i].subtotal =
+            this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
+        
+        isInCart = true;
+        break
+      }
     }
+    if(isInCart == false){
+      this.transactionService.cart.items.push({
+        id: p_productId,
+        purchasePrice: p!!.purchasePrice,
+        sellingPrice: p!!.sellingPrice,
+        quantity: 1,
+        subtotal: p!!.sellingPrice
+      })
+    }
+    console.log("+ ditekan")
+    console.log(qty)
+    this.transactionService.saveCart();
   }
 
   // menurunkan jumlah pilihan satu, tapi tidak boleh di bawah nol
   KurangQty(p_productId: number) {
     let p = this.productService.getProductById(p_productId);
     if (p != null) {
-      let qty = p.quantity;
+      let qty = this.quantity(p_productId)
 
       // jumlah hanya turun kalau masih di atas nol
       if (qty > 0) {
-        p.quantity--;
+        for (let i = 0; i < this.transactionService.cart.items.length; i++) {
+          if (p_productId == this.transactionService.cart.items[i].id) {
+            this.transactionService.cart.items[i].quantity--;
+            this.transactionService.cart.items[i].subtotal =
+            this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
+        
+          }
+        }
       }
-      else {
+      else{
         // tidak melakukan apa pun karena jumlah sudah nol
         qty = qty;
+        this.removeProduk(p_productId);
       }
     }
   }
@@ -190,6 +230,27 @@ export class OrderPage implements OnInit {
     } else {
       // ada teks pencarian, jadi tampilkan hanya produk yang cocok
       this.products = this.productService.searchProduct(this.searchQuery);
+    }
+  }
+  removeProduk(p_productId: number) {
+    let items = this.productService.getProductById(p_productId);
+
+
+    // hanya lanjut kalau items dan transaksinya ada
+    if (items != null) {
+      // cari baris items yang akan dihapus
+      for (let i = 0; i < this.transactionService.cart.items.length; i++) {
+        // service hanya dipanggil kalau itemsnya benar benar ada di keranjang ini
+        // only call the service when the product really is in this cart
+        if (this.transactionService.cart.items[i].id == p_productId) {
+          this.transactionService.deleteitems(p_productId);
+        }
+
+      }
+
+
+      // hanya untuk debug
+      console.log(this.transactionService.cart); // debug output only
     }
   }
 }
