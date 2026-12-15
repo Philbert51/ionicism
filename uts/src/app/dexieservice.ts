@@ -26,8 +26,8 @@ export class Dexieservice extends Dexie{
     }
 
     async saveProduct(products: any[]): Promise<void>{
-        this.myProducts.clear()
-        for(let i = 0; i = products.length; i++){
+        await this.myProducts.clear()
+        for(let i = 0; i < products.length; i++){
             const id = products[i].id
             const name = products[i].name
             const description = products[i].description
