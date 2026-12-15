@@ -13,11 +13,11 @@ export class ProductService {
 
   getAllCategory(): Observable<any>{
     // mengambil data kategori dari server
-    return this.http.get("http://70.153.25.84/simobile/get_category.php");
+    return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_category.php");
   }
 
   getAllProduct(): Observable<any>{
-    return this.http.get("http://70.153.25.84/simobile/get_product.php");
+    return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_product.php");
   }
 
 
@@ -73,7 +73,7 @@ export class ProductService {
       body.set('imageUrl', image);
     }
 
-    return this.http.post('http://70.153.25.84/simobile/create_product.php', body.toString(), { headers });
+    return this.http.post('https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/create_product.php', body.toString(), { headers });
   }
 
   // menghitung produk yang belum ditandai terhapus
@@ -173,7 +173,7 @@ export class ProductService {
 
     console.log(body.toString()); // Debug: log the body to check the data being sent
 
-    return this.http.post('http://70.153.25.84/simobile/update_product.php', body.toString(), { headers });
+    return this.http.post('https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/update_product.php', body.toString(), { headers });
   }
 
   // mencari produk yang namanya cocok dengan teks pencarian, tanpa membedakan huruf besar dan kecil
@@ -209,7 +209,7 @@ export class ProductService {
     body.set('id', id.toString());
     const urlEncodedData = body.toString();
 
-    return this.http.post("http://70.153.25.84/simobile/delete_product.php", urlEncodedData, { headers });
+    return this.http.post("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/delete_product.php", urlEncodedData, { headers });
   }
 
   // mengambil nama kategori dari id kategori, atau teks kosong kalau tidak ketemu
