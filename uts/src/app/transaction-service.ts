@@ -447,6 +447,14 @@ export class TransactionService {
         return null; // no transaction has this id
     }
 
+
+// UAS - Dashboard Methods
+    getDashboardSummary() {
+        return this.http.get("http://70.153.25.84/simobile/get_dashboard.php");
+    }
+// ===
+
+// UTS - Dashboard Methods
     // Andrea add method utk hitung pendapatan, jumlah transaksi, keuntungan di hari ini atau periode tertentu
     countRevenue(forToday: boolean, filterMonth: number = -1, filterYear: number = -1): number {
         // menjumlahkan total transaksi yang sudah selesai dalam satu periode
@@ -688,6 +696,7 @@ export class TransactionService {
             return result;
         }
     }
+// ===
 
     // menambahkan items ke keranjang aktif, kalau items sudah ada maka jumlahnya yang ditambah
     //abi add method tambah ke items
