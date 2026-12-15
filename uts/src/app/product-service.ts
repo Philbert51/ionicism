@@ -106,6 +106,7 @@ export class ProductService {
         return this.product[i];
       }
     }
+    //return this.http.get("http://70.153.25.84/simobile/get_product.php?id="+id);
 
     // tidak ada produk dengan id ini, jadi pemanggil harus siap menerima null
     return null;
