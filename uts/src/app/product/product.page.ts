@@ -2,8 +2,9 @@ import { Component, OnInit } from '@angular/core';
 import { ProductService } from '../product-service';
 import { Router } from '@angular/router';
 import { AccountService } from '../account-service';
-import { AnimationController } from "@ionic/angular";
+import { AnimationController } from '@ionic/angular';
 import { ChangeDetectorRef } from '@angular/core';
+import { LoadingController } from '@ionic/angular'; // LoadingController untuk menampilkan indikator loading saat memuat data produk
 
 // halaman daftar produk dengan pencarian dan tombol hapus
 @Component({
@@ -16,7 +17,7 @@ export class ProductPage implements OnInit {
   products: any[] = []; // daftar produk yang tampil, diganti hasil pencarian saat sedang mencari
   originalProductList: any[] = []; // daftar lengkap disimpan terpisah supaya semua produk bisa dikembalikan saat pencarian dikosongkan
   searchQuery: string = ''; // teks di kotak pencarian, terhubung dua arah ke input
-  productsLength : number = 0; // jumlah produk yang belum terhapus untuk tulisan jumlah produk, dihitung di ngoninit dan dikurangi saat menghapus
+  productsLength: number = 0; // jumlah produk yang belum terhapus untuk tulisan jumlah produk, dihitung di ngoninit dan dikurangi saat menghapus
 
   // angular memberikan service, router, dan animctrl yang dipakai bersama, animctrl belum dipakai karena kode animasinya masih dijadikan komentar
   constructor(
@@ -24,9 +25,19 @@ export class ProductPage implements OnInit {
     private router: Router,
     private accountService: AccountService,
     private animCtrl: AnimationController,
-    private cdr: ChangeDetectorRef
-  ) {
-    
+    private cdr: ChangeDetectorRef,
+    private loadingCtrl: LoadingController, // LoadingController untuk menampilkan indikator loading saat memuat data produk
+  ) { }
+
+  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
+  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+
+  async showLoading() {
+    const loading = await this.loadingCtrl.create({
+      message: 'Memuat...',
+    });
+
+    loading.present();
   }
 
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
@@ -45,7 +56,7 @@ export class ProductPage implements OnInit {
       },
       (error) => {
         console.error(error.error.message);
-      }
+      },
     );
   }
 
@@ -58,18 +69,32 @@ export class ProductPage implements OnInit {
     this.loadProducts();
   }
 
-  loadProducts() {
+  async loadProducts() {
+    this.isLoading = true;
+    this.cdr.detectChanges(); // <-- cdr dipasang di sini (di luar subscribe)
+
+    if (this.isFirstLoading) {
+      await this.showLoading();
+    }
+
     this.productService.getAllProduct().subscribe(
       (response) => {
         this.productService.product = response as any[];
         this.originalProductList = this.productService.product;
         this.products = this.productService.product; // <-- langsung isi variabel untuk *ngFor
         this.productsLength = this.getNotDeletedProductCount();
+
+        this.isLoading = false;
+        this.isFirstLoading = false;
+        this.loadingCtrl.dismiss();
+
         this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
       },
       (error) => {
+        this.isLoading = false;
         console.error(error.error?.message || error);
-      }
+        this.loadingCtrl.dismiss();
+      },
     );
   }
 
@@ -99,13 +124,26 @@ export class ProductPage implements OnInit {
 
   // menghapus produk setelah pengguna setuju
   deleteProduct(id: number) {
-    const deletedCard = document.querySelector("#product" + id) as HTMLElement;
-    const animation = this.animCtrl.create().addElement(deletedCard).duration(400).fromTo("transform", "translateX(0%)", "translateX(80%)").easing("ease-out").fromTo("opacity", 1, -1).easing("ease-in");
+    const deletedCard = document.querySelector('#product' + id) as HTMLElement;
+    const animation = this.animCtrl
+      .create()
+      .addElement(deletedCard)
+      .duration(400)
+      .fromTo('transform', 'translateX(0%)', 'translateX(80%)')
+      .easing('ease-out')
+      .fromTo('opacity', 1, -1)
+      .easing('ease-in');
 
     // kotak konfirmasi, isi blok hanya jalan kalau pengguna memilih ok
     // isinya: jumlah dikurangi, produk ditandai terhapus di service, lalu daftar yang tampil diambil ulang dari service
     // tanda tanya sebelum name mencegah error kalau produk tidak ditemukan
-    if (confirm('Apakah Anda Yakin Ingin Menghapus ' + this.productService.getProductById(id)?.name + "?")) {
+    if (
+      confirm(
+        'Apakah Anda Yakin Ingin Menghapus ' +
+        this.productService.getProductById(id)?.name +
+        '?',
+      )
+    ) {
       // kurangi jumlah yang tampil karena produk akan ditandai terhapus
       this.productsLength--;
       animation.play().then(() => {
@@ -118,8 +156,8 @@ export class ProductPage implements OnInit {
           },
           (error) => {
             console.error(error.error.message);
-          }
-        )
+          },
+        );
       });
     }
   }

@@ -6,6 +6,9 @@
     <ion-title>Daftar Produk</ion-title>
   </ion-toolbar>
 
+  <!-- Indikator halus untuk refresh ke-2, ke-3, dst. -->
+  <ion-progress-bar *ngIf="isLoading && !isFirstLoading" type="indeterminate"></ion-progress-bar>
+
   <div class="header-action">
     <ion-button routerLink="/product/create" expand="block" size="medium" class="ion-margin-bottom">
       <ion-icon name="add-outline"></ion-icon>
