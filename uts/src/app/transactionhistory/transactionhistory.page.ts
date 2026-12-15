@@ -11,8 +11,8 @@ import { AccountService } from '../account-service';
   standalone: false,
 })
 export class TransactionhistoryPage implements OnInit {
-  arrBulan: string[] = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]; // nama bulan dalam bahasa indonesia, diakses dengan nomor bulan dari getmonth yang dimulai dari nol
-  jenisTampilan: string = "hariini"; // filter periode yang dipilih, nilainya hariini, bulanini, atau filterperiode, terhubung dua arah ke pilihan di layar
+  arrBulan: string[] = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"]; // nama bulan, diakses dengan nomor bulan dari getmonth yang dimulai dari nol
+  jenisTampilan: string = "hariini"; // filter periode yang dipilih, nilainya hariini, bulanini, atau filterperiode
   filterBulan: number = 0; // nomor bulan pilihan untuk filter periode, 0 berarti januari
   currentDate = new Date(); // tanggal dan waktu saat halaman dibuat, diganti dengan yang terbaru saat memilih bulan ini
   currentYear: number = this.currentDate.getFullYear(); // tahun dari tanggal sekarang
@@ -29,16 +29,21 @@ export class TransactionhistoryPage implements OnInit {
 
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   ngOnInit() {
-    this.refreshData();
-  }
-
-  // memuat ulang transaksi hari ini, juga dipanggil oleh tombol refresh
-  refreshData() {
     // kalau belum login, arahkan ke halaman login
     // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
     if (!this.accountService.isLogin) {
       this.router.navigate(['/login']);
     }
+    this.refreshData();
+  }
+
+  getTransactions() {
+    
+  }
+
+  // memuat ulang transaksi hari ini, juga dipanggil oleh tombol refresh
+  refreshData() {
+
     // Default tampilkan transaksi HARI INI
     this.transactions = this.transactionservice.getTransactionToday();
 

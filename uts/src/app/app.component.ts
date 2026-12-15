@@ -3,6 +3,8 @@ import { Theme } from './theme';
 import { AccountService } from './account-service';
 import { Router } from '@angular/router';
 import { defineCustomElements } from '@ionic/pwa-elements/loader';
+import { interval, Subscription } from 'rxjs';
+import { AnimationController } from '@ionic/angular/lazy';  // pakai lazy utk project Ionic 9 yg memakai Ionic Module
 
 // komponen akar aplikasi, berisi menu samping dan router outlet utama
 @Component({
@@ -12,6 +14,11 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
   standalone: false,
 })
 export class AppComponent {
+  // utk splash screen
+  timerSubscription: Subscription | undefined;
+  timerCount: number = 0;
+  showSplash: boolean = true;
+
   username: string = '';
   password: string = '';
   fullname: string = '';
@@ -21,6 +28,7 @@ export class AppComponent {
     public accountService: AccountService,
     private router: Router,
     private cdr: ChangeDetectorRef,
+    private animationCtrl: AnimationController
   ) {
     this.username = localStorage.getItem('app_username') ?? '';
     this.fullname = localStorage.getItem('app_fullname') ?? '';
@@ -275,6 +283,14 @@ export class AppComponent {
   // dijalankan sekali saat komponen dibuat, saat ini kosong
   ngOnInit() {
     this.isUserLoggedIn = localStorage.getItem('loggedInUserId') !== null;
+
+    this.startTimer();
+  }
+
+  // ganti ionViewDidEnter dgn ngAfterViewInit, karena ionViewDidEnter hanya jalan di komponen page yg dibuka lewat <ion-router-outlet>
+  ngAfterViewInit() {
+    // animasi splash screen
+    this.splashScreenAnim();
   }
 
   isUserLoggedIn = false;
@@ -284,5 +300,38 @@ export class AppComponent {
     this.accountService.logout();
     // pindah ke halaman login
     this.router.navigate(['/login']);
+  }
+
+  startTimer() {
+    // Jalan setiap 1.5 dtk
+    this.timerSubscription = interval(1500).subscribe(() => {
+      this.timerCount++;
+
+      // jalankan 1 kali saja
+      if (this.timerCount == 1) {
+        this.showSplash = false;
+        this.cdr.detectChanges();
+        this.timerSubscription?.unsubscribe();
+      }
+    });
+  }
+
+  splashScreenAnim() {
+    const htmlElement = document.querySelector('.splash-content') as
+      HTMLElement;
+    const animation = this.animationCtrl
+      .create()
+      .addElement(htmlElement)
+      .duration(700) // Animation duration in milliseconds
+      .iterations(1) 
+      .keyframes([
+        { offset: 0, opacity: '0', transform: 'translateY(30px)' }, // Start with full opacity
+        { offset: 0.2, opacity: '0.2' },
+        { offset: 0.4, opacity: '0.4' },
+        { offset: 0.6, opacity: '0.6' },
+        { offset: 0.8, opacity: '0.8' },
+        { offset: 1, opacity: '1', transform: 'translateY(0px)'},
+      ]);
+    animation.play();
   }
 }

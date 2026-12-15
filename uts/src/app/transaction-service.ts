@@ -374,7 +374,6 @@ export class TransactionService {
     // Andrea add get methods
     getTransactionToday(): Transactions[] {
         // mengambil transaksi yang sudah selesai pada hari ini
-        // returns only the transactions made today
         var result: Transactions[] = []; // menampung transaksi yang cocok, diisi di dalam perulangan
         var today = new Date(); // tanggal dan waktu saat ini, dipakai sebagai pembanding
 
@@ -392,6 +391,9 @@ export class TransactionService {
             }
         }
         return result;
+
+        // Update menggunakan API
+        //return this.http.get("http://70.153.25.84/simobile/get_transaction.php?today=1");
     }
     getTransactionFiltered(filterMonth: number, filterYear: number): Transactions[] {
         // mengambil transaksi yang sudah selesai pada satu bulan dan tahun tertentu
@@ -414,6 +416,8 @@ export class TransactionService {
             }
         }
         return result;
+
+        //return this.http.get("http://70.153.25.84/simobile/get_transaction.php?month=" + filterMonth + "&year=" + filterYear);
     }
     getTransactionById(id: number) {
         // memakai perbandingan longgar, jadi id berupa string dari route tetap cocok dengan id berupa angka

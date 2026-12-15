@@ -1,5 +1,5 @@
 #map {
-    height: 700px;
+    height: 50vh;
     width: 100%;
     margin-left: 20px;
     margin-right: 20px;
@@ -24,4 +24,8 @@ ion-list {
 h3 {
     margin: 0;
     color: var(--ion-color-primary);
+}
+
+ion-card-content {
+    font-size: 1.2em;
 }
