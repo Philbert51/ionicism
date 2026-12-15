@@ -75,6 +75,7 @@ CREATE TABLE transactions (
     user_id INT NOT NULL,
     tanggal DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     total_transaksi BIGINT NOT NULL DEFAULT 0,
+    is_completed TINYINT NOT NULL DEFAULT 0,
 
     INDEX idx_transactions_user_id (user_id),
     INDEX idx_transactions_tanggal (tanggal),
