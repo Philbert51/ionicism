@@ -14,9 +14,9 @@
     </ion-toolbar>
   </ion-header>
 
-  <ion-button expand="block" class="ion-margin" (click)="refreshData()" color="secondary">
+  <!-- <ion-button expand="block" class="ion-margin" (click)="refreshData()" color="secondary">
     Refresh
-  </ion-button>
+  </ion-button> -->
 
   <ion-button expand="block" color="primary" class="ion-margin btnTambah" routerLink="/transactionhistory/add"
     (click)="addTransaction()">
@@ -75,8 +75,8 @@
         <ion-card-title>{{ formatDate(transaction.tanggal) }}</ion-card-title>
       </ion-card-header>
       <ion-card-content>
-        <ion-text><b>Total:</b> Rp {{ transaction.totalTransaksi | number }}</ion-text><br>
-        <ion-text><b>Jumlah Jenis Produk:</b> {{ transaction.produk.length }}</ion-text><br>
+        <ion-text><b>Total:</b> Rp {{ transaction.total_transaksi | number }}</ion-text><br>
+        <ion-text><b>Jumlah Jenis Produk:</b> {{ transaction.items.length }}</ion-text><br>
         <ion-text><b>Total Quantity:</b> {{ countItemsQtyTotal(transaction) }}</ion-text>
       </ion-card-content>
     </ion-card>

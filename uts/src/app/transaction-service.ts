@@ -372,53 +372,19 @@ export class TransactionService {
 
 
     // Andrea add get methods
-    getTransactionToday(): Transactions[] {
-        // mengambil transaksi yang sudah selesai pada hari ini
-        var result: Transactions[] = []; // menampung transaksi yang cocok, diisi di dalam perulangan
-        var today = new Date(); // tanggal dan waktu saat ini, dipakai sebagai pembanding
-
-        // periksa semua transaksi satu per satu
-        for (let i in this.transactions) {
-            // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-            if (this.transactions[i].isCompleted) {
-                let date = this.transactions[i].tanggal;
-
-                // tanggal, bulan dan tahun harus cocok semuanya, kalau hanya tanggal yang dicek maka bulan lain ikut cocok
-                // day, month and year must all match, checking only the day would also match other months
-                if (date.getDate() == today.getDate() && date.getMonth() == today.getMonth() && date.getFullYear() == today.getFullYear()) {
-                    result.push(this.transactions[i]);
-                }
-            }
-        }
-        return result;
-
+    getTransactionToday(): Observable<any> {
         // Update menggunakan API
-        //return this.http.get("http://70.153.25.84/simobile/get_transaction.php?today=1");
+        return this.http.get("http://70.153.25.84/simobile/get_transaction.php?today=1");
     }
-    getTransactionFiltered(filterMonth: number, filterYear: number): Transactions[] {
-        // mengambil transaksi yang sudah selesai pada satu bulan dan tahun tertentu
-        // peringatan: bulan dihitung dari nol, jadi januari adalah 0
-        // returns the transactions of one month and year
-        // warning: the month is zero based, so january is 0
-        var result: Transactions[] = []; // menampung transaksi yang cocok, diisi di dalam perulangan
 
-        // periksa semua transaksi satu per satu
-        for (let i in this.transactions) {
-            // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-            if (this.transactions[i].isCompleted) {
-                let month = this.transactions[i].tanggal.getMonth();
-                let year = this.transactions[i].tanggal.getFullYear();
-
-                // ambil transaksi hanya kalau bulan dan tahunnya sama dengan filter
-                if (month == filterMonth && year == filterYear) {
-                    result.push(this.transactions[i]);
-                }
-            }
-        }
-        return result;
-
-        //return this.http.get("http://70.153.25.84/simobile/get_transaction.php?month=" + filterMonth + "&year=" + filterYear);
+    getTransactionFiltered(filterMonth: number, filterYear: number): Observable<any> {
+        return this.http.get("http://70.153.25.84/simobile/get_transaction.php?month=" + filterMonth + "&year=" + filterYear);
     }
+
+    getTransactionByIdAPI(id: number): Observable<any> {
+        return this.http.get("http://70.153.25.84/simobile/get_transaction.php?id=" + id);
+    }
+
     getTransactionById(id: number) {
         // memakai perbandingan longgar, jadi id berupa string dari route tetap cocok dengan id berupa angka
         // loose comparison, so a string id coming from the route still matches a number id
@@ -432,14 +398,13 @@ export class TransactionService {
         return null; // no transaction has this id
     }
 
-
-// UAS - Dashboard Methods
+    // UAS - Dashboard Methods
     getDashboardSummary() {
         return this.http.get("http://70.153.25.84/simobile/get_dashboard.php");
     }
-// ===
+    // ===
 
-// UTS - Dashboard Methods
+    // UTS - Dashboard Methods
     // Andrea add method utk hitung pendapatan, jumlah transaksi, keuntungan di hari ini atau periode tertentu
     countRevenue(forToday: boolean, filterMonth: number = -1, filterYear: number = -1): number {
         // menjumlahkan total transaksi yang sudah selesai dalam satu periode
@@ -681,7 +646,7 @@ export class TransactionService {
             return result;
         }
     }
-// ===
+    // ===
 
     // menambahkan produk ke keranjang aktif, kalau produk sudah ada maka jumlahnya yang ditambah
     //abi add method tambah ke Produk
@@ -779,7 +744,6 @@ export class TransactionService {
                 }
         }
         }
-
         // pemberitahuan ke pengguna bahwa data sudah dihapus
         alert('Data Berhasil Dihapus!');
     }
