@@ -30,6 +30,7 @@ Dokumentasi ini menjelaskan arsitektur, cara kerja kode, parameter, contoh pengg
    - [6.15 `change_account.php` — Ubah Profil Akun User](#615-change_accountphp--ubah-profil-akun-user)
    - [6.16 `get_profile.php` — Ambil Data Profil User](#616-get_profilephp--ambil-data-profil-user)
    - [6.17 `get_category.php` — Ambil Data Kategori](#617-get_categoryphp--ambil-data-kategori)
+   - [6.18 `cek_koneksi.php` — Cek Koneksi Server & Database](#618-cek_koneksiphp--cek-koneksi-server--database)
 7. [Daftar HTTP Status Code](#7-daftar-http-status-code)
 8. [Troubleshooting Umum](#8-troubleshooting-umum)
 
@@ -41,6 +42,7 @@ Dokumentasi ini menjelaskan arsitektur, cara kerja kode, parameter, contoh pengg
 web_service/
 ├── connection.php          # Class Database untuk koneksi MySQLi
 ├── image_helper.php        # Class ImagePathResolver (simpan base_64 & resolve URL profile/product)
+├── cek_koneksi.php         # Endpoint health-check koneksi server & database
 ├── get_product.php         # Endpoint READ produk (semua / filter / by ID)
 ├── get_category.php        # Endpoint READ kategori produk (semua / filter / by ID)
 ├── create_product.php      # Endpoint CREATE produk baru
@@ -305,6 +307,7 @@ Endpoint lokasi beroperasi pada tabel `location`:
 | `/change_account.php` | `POST`, `PUT` | Memperbarui profil akun (`username`, `profile_picture`, `url_type`; mendukung *partial update*) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
 | `/get_profile.php` | `GET` | Mengambil data profil user terbaru berdasarkan `user_id`/`id` atau `username` | JSON Object `{ "result": "success", "data": { ... } }` |
 | `/get_category.php` | `GET` | Mengambil daftar kategori produk (semua / filter pencarian / by ID) | JSON Array `[ { "id": 1, "name": "Makanan" }, ... ]` |
+| `/cek_koneksi.php` | `GET`, `POST` | Mengecek ketersediaan koneksi ke server PHP & MySQL (health check) | JSON Object `{ "result": "success", "message": "Berhasil" }` |
 
 ---
 
@@ -2306,6 +2309,62 @@ getCategories(): Observable<any[]> {
 {
   "result": "error",
   "message": "Gagal mengambil data kategori: <detail error>"
+}
+```
+
+---
+
+### 6.18 `cek_koneksi.php` — Cek Koneksi Server & Database
+
+Endpoint *health check* untuk memastikan server PHP dan database MySQL dapat dijangkau (berguna sebelum memutuskan mengambil data dari server atau fallback ke cache lokal Dexie/IndexedDB).
+
+- **URL**: `GET {BASE_URL}/cek_koneksi.php` *(juga mendukung `POST`)*
+- **Content-Type Response**: `application/json; charset=UTF-8`
+
+#### Cara Kerja Kode
+
+1. Mengirim header CORS (`GET, POST, OPTIONS`) dan menangani preflight `OPTIONS`.
+2. Membuka koneksi database melalui `Database::connect()` lalu menjalankan query ringan `SELECT 1`.
+3. Jika berhasil, mengembalikan HTTP `200 OK` dengan `{"result":"success","message":"Berhasil"}`.
+4. Jika koneksi/query gagal, mengembalikan HTTP `500` dengan `{"result":"error","message":"..."}`.
+
+#### Parameter yang Diterima
+
+Tidak memerlukan parameter apa pun.
+
+#### Contoh Penggunaan
+
+**Menggunakan `curl`:**
+
+```bash
+curl -X GET "http://localhost/simobile/cek_koneksi.php"
+```
+
+**Menggunakan Angular / Ionic `HttpClient`:**
+
+```typescript
+cekKoneksi(): Observable<any> {
+  return this.http.get(`${this.baseUrl}/cek_koneksi.php`);
+}
+```
+
+#### Output yang Dihasilkan
+
+**Sukses — HTTP `200 OK`:**
+
+```json
+{
+  "result": "success",
+  "message": "Berhasil"
+}
+```
+
+**Error Koneksi / Database — HTTP `500 Internal Server Error`:**
+
+```json
+{
+  "result": "error",
+  "message": "Connection failed: <detail error>"
 }
 ```
 
