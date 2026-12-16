@@ -13,12 +13,13 @@ import { ServiceWorkerModule } from '@angular/service-worker';
   // komponen yang dimiliki modul ini
   declarations: [AppComponent],
 
-  // modul yang dibutuhkan: browser, ionic, dan routing aplikasi
+  // modul yang dibutuhkan: browser, ionic, routing aplikasi, dan ServiceWorkerModule untuk dukungan PWA (cache aset & mode offline)
   imports: [BrowserModule, IonicModule.forRoot(), AppRoutingModule, 
+      // mendaftarkan service worker PWA (ngsw-worker.js) milik Angular
       ServiceWorkerModule.register('ngsw-worker.js', {
+        // hanya diaktifkan saat build produksi (nonaktif saat mode development)
         enabled: !isDevMode(),
-        // Register the ServiceWorker as soon as the application is stable
-        // or after 30 seconds (whichever comes first).
+        // daftarkan service worker segera setelah aplikasi stabil, atau maksimal setelah 30 detik (mana yang lebih dulu)
         registrationStrategy: 'registerWhenStable:30000'
       })    
     ],

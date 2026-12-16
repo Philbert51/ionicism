@@ -1,11 +1,9 @@
 import { NgModule } from '@angular/core';
 import { PreloadAllModules, RouterModule, Routes } from '@angular/router';
 
-// Perhatiannnn
-// Jika mencari modul router asli, ke bagian tabs/tabs-routing.module.ts, karena semua halaman berada di dalam tab dan dimuat secara lazy dari modul tab. 
-// Modul ini hanya mendaftarkan rute utama aplikasi, dan semua halaman berada di dalam tab.
+// daftar rute utama aplikasi pada level root, dicocokkan dari atas ke bawah;
+// seluruh halaman didaftarkan langsung di sini dan dimuat secara lazy (loadChildren)
 const routes: Routes = [
-  // daftar rute utama aplikasi, dicocokkan dari atas ke bawah
   {
     // alamat kosong langsung dialihkan ke halaman login
     path: '',
@@ -13,6 +11,7 @@ const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    // halaman ringkasan dashboard penjualan
     path: 'dashboard',
     loadChildren: () =>
       import('./dashboard/dashboard.module').then(
@@ -20,11 +19,13 @@ const routes: Routes = [
       ),
   },
   {
+    // halaman pemesanan / kasir
     path: 'order',
     loadChildren: () =>
       import('./order/order.module').then((m) => m.OrderPageModule),
   },
   {
+    // halaman riwayat transaksi
     path: 'transactionhistory',
     loadChildren: () =>
       import('./transactionhistory/transactionhistory.module').then(
@@ -32,31 +33,37 @@ const routes: Routes = [
       ),
   },
   {
+    // halaman manajemen produk (daftar, tambah, dan edit produk)
     path: 'product',
     loadChildren: () =>
       import('./product/product.module').then((m) => m.ProductPageModule),
   },
   {
+    // halaman pengaturan aplikasi (mis. tema gelap/terang)
     path: 'settings',
     loadChildren: () =>
       import('./settings/settings.module').then((m) => m.SettingsPageModule),
   },
   {
+    // halaman profil dan ubah data akun pengguna
     path: 'profile',
     loadChildren: () =>
       import('./profile/profile.module').then((m) => m.ProfilePageModule),
   },
   {
+    // halaman informasi tentang aplikasi
     path: 'about',
     loadChildren: () =>
       import('./about/about.module').then((m) => m.AboutPageModule), 
   },
   {
+    // halaman masuk (autentikasi pengguna)
     path: "login",
     loadChildren: () =>
       import('./login/login.module').then((m) => m.LoginPageModule),
   },
   {
+    // halaman daftar/peta lokasi toko
     path: 'location',
     loadChildren: () => import('./location/location.module').then( m => m.LocationPageModule)
   }

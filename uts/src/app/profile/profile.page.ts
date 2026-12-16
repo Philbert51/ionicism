@@ -29,14 +29,14 @@ export class ProfilePage implements OnInit {
 
   isEmptyUsername: boolean = false; // true kalau username dikosongkan saat menyimpan, memunculkan chip error
 
-  offlineMode: boolean = false;
-  timerSubscription: Subscription | undefined;
-  offlineModeIntervalCheck: number = 5000; // ms
+  offlineMode: boolean = false; // true kalau sedang offline
+  timerSubscription: Subscription | undefined; // langganan timer rxjs untuk mengecek status koneksi secara berkala
+  offlineModeIntervalCheck: number = 5000; // jeda waktu pengecekan koneksi otomatis dalam milidetik (5 detik)
 
-  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
-  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+  isFirstLoading: boolean = true; // indikator untuk menandai pemuatan pertama kali, menjadi false setelah data profil berhasil dimuat
+  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat atau menyimpan data profil
 
-  // angular memberikan account service yang dipakai bersama
+  // angular menyuntikkan account service, change detector, router, dan product service yang dipakai bersama
   constructor(
     public accService: AccountService,
     private cdr: ChangeDetectorRef,
@@ -44,48 +44,58 @@ export class ProfilePage implements OnInit {
     private productService: ProductService
   ) { }
 
+  // jalan sekali saat halaman dibuat, langsung memuat data profil pengguna
   ngOnInit() {
     this.setup();
   }
 
+  // jalan setiap kali halaman profil akan ditampilkan, muat ulang data profil dan mulai timer pemantau koneksi
   ionViewWillEnter() {
     this.setup();
     this.startTimer();
   }
 
+  // jalan sebelum halaman ditinggalkan, hentikan timer pemantau koneksi agar tidak terjadi kebocoran memori
   ionViewWillLeave() {
-    // deletes timer so no leak ghghghg
+    // hentikan timer pemantau koneksi
     this.timerSubscription?.unsubscribe();
   }
 
+  // memeriksa status login dan koneksi, lalu mengambil data profil terbaru pengguna dari server
   setup(){
+    // aktifkan indikator loading sebelum proses pengecekan dimulai
     this.isLoading = true;
     this.cdr.detectChanges();
 
+    // kalau belum login, arahkan ke halaman login dan hentikan eksekusi
     if (!this.accService.isLogin) {
       this.router.navigate(['/login']);
       return;
     }
 
-    // cek koneksi dulu
+    // cek koneksi ke server terlebih dahulu
     this.productService.cekKoneksi().subscribe(
       (response) => {
+        // ambil id pengguna yang tersimpan di localstorage jika tersedia
         let loggedInUserId = -1;
 
         if (localStorage.getItem('loggedInUserId')) {
           loggedInUserId = parseInt(localStorage.getItem('loggedInUserId')!);
         }
 
+        // koneksi tersedia, matikan mode offline
         this.offlineMode = false;
 
+        // ambil data pengguna terbaru dari server berdasarkan id
         this.accService.refreshUserData(loggedInUserId).subscribe(
           (response) => {
             // console.log(response);
             this.accService.user = response.data;
-            // ambil url foto dan username yang tersimpan untuk mengisi form
+            // ambil tipe gambar, foto profil, dan username yang tersimpan untuk mengisi form
             this.username = this.accService.user.username;
             this.imageType = this.accService.user.url_type;
 
+            // isi field foto sesuai tipe gambar lokal atau eksternal
             if (this.imageType === 'local') {
               this.currentLocalPhotoUrl = this.accService.user.profile_picture || '';
               this.base64 = '';
@@ -96,29 +106,33 @@ export class ProfilePage implements OnInit {
               this.base64 = '';
             }
             
+            // matikan indikator loading dan tandai pemuatan pertama selesai
             this.isLoading = false;
             this.isFirstLoading = false;
 
             this.cdr.detectChanges();
           },
           (error) => {
+            // catat pesan error ke console jika gagal mengambil data profil
             console.error(error.error.message);
           }
         );
       },
       (error) => {
+        // koneksi gagal, aktifkan mode offline lalu perbarui tampilan
         this.offlineMode = true;
         this.cdr.detectChanges();
       }
     );
   }
 
+  // memulai timer berkala untuk memantau perubahan status koneksi online dan offline
   startTimer() {
     this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
     this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
       this.productService.cekKoneksi().subscribe(
         (response) => {
-          // Jika sebelumnya offline, dan sekarang online, refresh data dashboard
+          // jika sebelumnya offline dan sekarang online, matikan mode offline lalu muat ulang data profil
           if (this.offlineMode) {
             this.offlineMode = false;
             this.setup();
@@ -126,7 +140,7 @@ export class ProfilePage implements OnInit {
           }
         },
         (error) => {
-          // Jika sebelumnya online, dan sekarang offline, set offlineMode ke true
+          // jika sebelumnya online dan sekarang offline, aktifkan mode offline lalu perbarui tampilan
           if (!this.offlineMode) {
             this.offlineMode = true;
             this.cdr.detectChanges();
@@ -154,6 +168,7 @@ export class ProfilePage implements OnInit {
 
   // menyimpan username dan foto profil ke account service dalam satu request
   saveProfile() {
+    // validasi username tidak boleh kosong setelah spasi di awal dan akhir dihapus
     const trimmedUsername = this.username.trim();
     if (trimmedUsername === '') {
       this.isEmptyUsername = true;
@@ -162,12 +177,14 @@ export class ProfilePage implements OnInit {
     }
     this.isEmptyUsername = false;
 
+    // periksa apakah pengguna mengambil foto kamera baru atau mempertahankan foto lokal yang sudah tersimpan
     const hasNewLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
     const hasExistingLocalPhoto = this.imageType === 'local' && this.currentLocalPhotoUrl.trim() !== '';
 
     let finalImageType: string;
     let imageData: string;
 
+    // tentukan tipe gambar akhir dan data foto yang akan dikirim ke server
     if (hasNewLocalPhoto) {
       finalImageType = 'local';
       imageData = this.base64;
@@ -181,19 +198,23 @@ export class ProfilePage implements OnInit {
       imageData = this.url.trim();
     }
 
+    // pastikan format url foto eksternal valid sebelum dikirim ke server
     if (finalImageType === 'external' && !this.isValid()) {
       alert('URL foto profil tidak valid. Perbaiki URL atau kosongkan terlebih dahulu.');
       this.cdr.detectChanges();
       return;
     }
 
+    // aktifkan indikator loading selama proses penyimpanan ke server
     this.isLoading = true;
     this.cdr.detectChanges();
 
+    // kirim perubahan profil ke server melalui account service
     this.accService
       .updateProfile(this.accService.user.id, trimmedUsername, finalImageType, imageData)
       .subscribe(
         (response: any) => {
+          // sinkronkan data pengguna dan field form dengan respon terbaru dari server
           if (response?.data) {
             this.accService.user = response.data;
             this.username = response.data.username;
@@ -209,11 +230,13 @@ export class ProfilePage implements OnInit {
               this.base64 = '';
             }
           }
+          // matikan indikator loading dan tampilkan notifikasi berhasil
           this.isLoading = false;
           this.cdr.detectChanges();
           alert('Berhasil menyimpan profil');
         },
         (error) => {
+          // matikan indikator loading dan tampilkan pesan error jika gagal menyimpan
           this.isLoading = false;
           this.cdr.detectChanges();
           alert('Gagal menyimpan profil: ' + (error?.error?.message || 'Terjadi kesalahan koneksi'));
@@ -221,20 +244,24 @@ export class ProfilePage implements OnInit {
       );
   }
 
+  // membuka kamera perangkat melalui capacitor untuk mengambil foto profil baru dalam format base64
   async captureImage() {
     const image = await Camera.getPhoto({
       quality: 50,
       resultType: CameraResultType.Base64,
       source: CameraSource.Camera,
     });
+    // tambahkan prefix data uri agar foto hasil kamera bisa langsung ditampilkan di preview dan dikirim ke server
     const base64Image = 'data:image/png;base64,' + image.base64String;
     this.base64 = base64Image;
+    // tandai komponen agar angular memperbarui tampilan preview foto
     this.cdr.markForCheck();
   }
 
 
   // mengganti password, password baru dan konfirmasi harus sama lalu password lama diperiksa oleh account service
   changePassword() {
+    // validasi kecocokan password baru dengan konfirmasi sebelum mengirim ke server
     if (this.newPassword != this.confirmPassword) {
       this.isError = true;
       this.errormsg = 'Password baru dan konfirmasi tidak sama';
@@ -242,6 +269,7 @@ export class ProfilePage implements OnInit {
       return;
     }
 
+    // kirim permintaan penggantian password ke server melalui account service
     this.accService
       .changePassword(
         this.accService.user.id,
@@ -250,7 +278,7 @@ export class ProfilePage implements OnInit {
       )
       .subscribe(
         (response: any) => {
-          // password lama benar, jadi chip error disembunyikan
+          // password lama benar, jadi chip error disembunyikan dan seluruh input dikosongkan
           this.isError = false;
           this.cdr.markForCheck();
           this.oldPassword = '';
@@ -259,7 +287,7 @@ export class ProfilePage implements OnInit {
           alert('Berhasil mengganti password');
         },
         (error) => {
-          // password lama salah, jadi chip error ditampilkan
+          // gagal mengganti password (field kosong atau password lama salah), tampilkan pesan error pada chip
           this.isError = true;
           if (
             error.error.message ==

@@ -12,7 +12,7 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
   standalone: false,
 })
 export class EditPage implements OnInit {
-  // angular memberikan service, route, router, dan account service yang dipakai bersama
+  // angular menyuntikkan service produk, route aktif, router, account service, dan change detector
   constructor(
     private productService: ProductService,
     private route: ActivatedRoute,
@@ -28,10 +28,10 @@ export class EditPage implements OnInit {
   hargaJual: number = 0; // harga jual produk
   stock: number = 0; // stok produk
 
-  imageUrl: string = ''; // alamat gambar produk eksternal, boleh dikosongkan
-  imageType: string = 'external'; // tipe gambar, bisa "external" atau "local"
-  currentLocalPhotoUrl: string = ''; // URL foto produk lokal yang sudah tersimpan di server
-  base64: string = ''; // base64 string khusus untuk foto BARU yang diambil dari kamera
+  imageUrl: string = ''; // alamat URL gambar produk eksternal, boleh dikosongkan
+  imageType: string = 'external'; // jenis sumber gambar: "external" (URL) atau "local" (foto kamera/lokal di server), terhubung dua arah ke radio button
+  currentLocalPhotoUrl: string = ''; // URL foto produk lokal yang sebelumnya sudah tersimpan di server (dipertahankan bila tidak memotret foto baru)
+  base64: string = ''; // string data URI base64 khusus untuk foto BARU yang diambil dari kamera, prioritas lebih tinggi dari currentLocalPhotoUrl
 
   deskripsi: string = ''; // deskripsi produk
 
@@ -45,8 +45,8 @@ export class EditPage implements OnInit {
   isFirstHargaBeli: boolean = true; // true sampai kolom harga beli pernah ditinggalkan
   isFirstHargaJual: boolean = true; // true sampai kolom harga jual pernah ditinggalkan
   isFirstStock: boolean = true; // true sampai kolom stok pernah ditinggalkan
-  isLoading: boolean = false; // true saat menunggu respon dari server, menampilkan spinner di tombol simpan
-  firstLoading: boolean = true; // true saat halaman pertama kali dimuat, menampilkan spinner di tombol simpan
+  isLoading: boolean = false; // true saat memuat data awal ataupun menyimpan perubahan ke server: menonaktifkan input form dan menampilkan spinner sesuai status firstLoading
+  firstLoading: boolean = true; // true selama pemuatan data awal di ngOnInit: bersama isLoading menampilkan spinner utama di atas form, dan saat false menampilkan spinner di tombol simpan
 
   // dipanggil saat kolom nama kehilangan fokus, sejak itu pesan error boleh tampil
   setIsFirstNamaProduk() {
@@ -78,17 +78,17 @@ export class EditPage implements OnInit {
     this.isFirstStock = false;
   }
 
-  // jalan saat halaman dibuat, memeriksa login, mengambil daftar kategori, lalu mengisi form dari produk yang diedit
+  // jalan saat halaman dibuat, memeriksa login, mengambil daftar kategori dan produk dari server, lalu mengisi form dari produk yang diedit
   ngOnInit() {
-    // kalau belum login, arahkan ke halaman login
-    // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
+    // kalau belum login, arahkan ke halaman login dan hentikan eksekusi fungsi
     if (!this.accountService.isLogin) {
       this.router.navigate(['/login']);
       return;
     }
-    this.isLoading = true; // tampilkan spinner di tombol simpan
-    this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
+    this.isLoading = true; // aktifkan loading awal (menampilkan spinner utama di atas form dan menonaktifkan input)
+    this.cdr.detectChanges(); // pastikan spinner awal muncul sebelum menunggu respon server
 
+    // ambil daftar kategori terbaru dari server untuk dropdown kategori
     this.productService.getAllCategory().subscribe(
       (response) => {
         // console.log(response);
@@ -101,6 +101,7 @@ export class EditPage implements OnInit {
       }
     );
 
+    // ambil daftar produk terbaru dari server agar data yang diedit selalu mutakhir
     this.productService.getAllProduct().subscribe(
       (response) => {
         this.productService.product = response as any[];
@@ -119,26 +120,29 @@ export class EditPage implements OnInit {
             this.hargaJual = product.sellingPrice;
             this.stock = product.stock;
 
-            // url gambar dan kategori memakai nilai cadangan kalau produk tidak punya, yaitu teks kosong dan minus satu
+            // kategori dan tipe gambar memakai nilai cadangan kalau produk tidak punya, yaitu minus satu dan "external"
             this.selectedKategori = product.kategori || -1;
             this.imageType = product.urlType || 'external';
 
             if (this.imageType === 'local') {
+              // produk memakai foto lokal di server: simpan URL lama ke currentLocalPhotoUrl dan kosongkan imageUrl serta base64 foto baru
               this.currentLocalPhotoUrl = product.imageUrl || '';
               this.imageUrl = '';
               this.base64 = '';
             } else {
+              // produk memakai gambar eksternal: isi imageUrl dan kosongkan state foto lokal
               this.imageUrl = product.imageUrl || '';
               this.currentLocalPhotoUrl = '';
               this.base64 = '';
             }
           }
         });
-        this.isLoading = false; // sembunyikan spinner di tombol simpan
-        this.firstLoading = false; // sembunyikan spinner di tombol simpan
-        this.cdr.detectChanges();
+        this.isLoading = false; // matikan status loading awal dan aktifkan kembali input form
+        this.firstLoading = false; // tandai pemuatan awal selesai agar loading berikutnya menampilkan spinner di tombol simpan
+        this.cdr.detectChanges(); // perbarui tampilan setelah data produk selesai dimuat
       },
       (error) => {
+        // matikan indikator loading awal dan tampilkan pesan error di konsol jika gagal mengambil produk
         this.isLoading = false; 
         this.firstLoading = false; 
         this.cdr.detectChanges();
@@ -147,7 +151,7 @@ export class EditPage implements OnInit {
     );
   }
 
-  // preview foto lokal: prioritaskan foto baru dari kamera, jika belum ada tampilkan foto lokal lama dari server
+  // getter untuk pratinjau foto lokal di template: prioritaskan foto baru (base64) dari kamera, jika belum memotret tampilkan foto lokal lama dari server (currentLocalPhotoUrl)
   get localPreview(): string {
     return this.base64 || this.currentLocalPhotoUrl;
   }
@@ -183,27 +187,32 @@ export class EditPage implements OnInit {
       // // kembali ke halaman daftar produk
       // this.router.navigate(['/product']);
 
+      // cek apakah pengguna mengambil foto baru dari kamera (base64) atau masih memiliki foto lokal lama di server
       const hasNewLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
       const hasExistingLocalPhoto = this.imageType === 'local' && this.currentLocalPhotoUrl.trim() !== '';
 
+      // tipe gambar final dan payload gambar (base64 atau URL) yang akan dikirim ke server
       let finalImageType: string;
       let imageData: string;
 
       if (hasNewLocalPhoto) {
+        // unggah foto baru hasil kamera dalam format base64 dengan tipe "local"
         finalImageType = 'local';
         imageData = this.base64;
       } else if (hasExistingLocalPhoto) {
+        // pertahankan URL foto lokal lama yang sudah tersimpan di server tanpa mengunggah ulang
         finalImageType = 'local';
         imageData = this.currentLocalPhotoUrl;
       } else {
-        // Jika radio 'Camera' dipilih tanpa memotret dan belum punya foto lokal lama, fallback ke 'external'
+        // jika tipe "external" dipilih, atau radio "Camera" dipilih tanpa memotret dan belum punya foto lokal lama, fallback ke "external"
         finalImageType = 'external';
         this.imageType = 'external';
         imageData = this.imageUrl.trim();
       }
-      this.isLoading = true; // tampilkan spinner di tombol simpan
+      this.isLoading = true; // nonaktifkan input form dan tampilkan spinner di tombol simpan (karena firstLoading sudah false)
 
       this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
+      // kirim pembaruan produk ke server (base64 dikirim lewat field base_64 bila unggah foto baru, selain itu lewat imageUrl)
       this.productService.updateProduct(
         this.editId,
         this.namaProduk,
@@ -220,12 +229,13 @@ export class EditPage implements OnInit {
           console.log(this.editId + '\n' + this.namaProduk + '\n' + this.deskripsi + '\n' + this.stock + '\n' + this.hargaJual + '\n' + this.hargaBeli + '\n' + imageData + '\n' + this.selectedKategori);
           alert('Produk Berhasil Diubah!');
           this.isLoading = false; // sembunyikan spinner di tombol simpan
-          // kembali ke halaman daftar produk
+          // perbarui tampilan lalu kembali ke halaman daftar produk
           this.cdr.detectChanges();
           this.router.navigate(['/product']);
 
         },
         (error) => {
+          // catat error di konsol, matikan spinner, perbarui tampilan, lalu beri tahu pengguna
           console.error(error?.error?.message || error);
           this.isLoading = false;
           this.cdr.detectChanges();
@@ -251,14 +261,18 @@ export class EditPage implements OnInit {
     }
   }
 
+  // membuka kamera perangkat melalui Capacitor Camera untuk mengambil foto baru produk dalam format base64
   async captureImage() {
+    // ambil foto langsung dari kamera dengan kualitas 50% dan hasil berupa string base64
     const image = await Camera.getPhoto({
       quality: 50,
       resultType: CameraResultType.Base64,
       source: CameraSource.Camera,
     });
+    // tambahkan prefix data URI PNG agar langsung tampil di localPreview dan siap diunggah saat disimpan
     const base64Image = 'data:image/png;base64,' + image.base64String;
     this.base64 = base64Image;
+    // beri tahu Angular untuk memeriksa ulang tampilan agar pratinjau foto baru segera muncul
     this.cdr.markForCheck();
   }
 }

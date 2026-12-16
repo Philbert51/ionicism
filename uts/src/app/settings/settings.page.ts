@@ -17,6 +17,7 @@ export class SettingsPage implements OnInit {
   ngOnInit() {
   }
 
+  // menyimpan pilihan mode gelap atau terang ke localstorage agar tetap tersimpan saat aplikasi dibuka ulang
   saveTheme() {
     localStorage.setItem("isDark", this.theme.isDark.toString())
   }

@@ -6,7 +6,7 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
 import { interval, Subscription } from 'rxjs';
 import { AnimationController } from '@ionic/angular/lazy';  // pakai lazy utk project Ionic 9 yg memakai Ionic Module
 
-// komponen akar aplikasi, berisi menu samping dan router outlet utama
+// komponen akar aplikasi, mengelola splash screen, tema terang/gelap, menu samping, dan router outlet utama
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
@@ -14,16 +14,20 @@ import { AnimationController } from '@ionic/angular/lazy';  // pakai lazy utk pr
   standalone: false,
 })
 export class AppComponent {
-  // utk splash screen
+  // subscription timer RxJS untuk menutup splash screen secara otomatis
   timerSubscription: Subscription | undefined;
+  // penghitung jumlah tick interval pada timer splash screen
   timerCount: number = 0;
 
-  showSplash: boolean = false; //bypass splash screen biar cepet
+  // status tampilan splash screen (diset false untuk melewati splash screen agar lebih cepat)
+  showSplash: boolean = false;
 
+  // data identitas akun yang dibaca dari localStorage (username dan fullname) serta properti password
   username: string = '';
   password: string = '';
   fullname: string = '';
-  // theme menyimpan pilihan mode gelap, account service dan router dipakai saat logout
+
+  // menyuntikkan service tema, akun, router untuk navigasi logout, ChangeDetectorRef untuk update view splash, dan AnimationController untuk animasi splash
   constructor(
     public theme: Theme,
     public accountService: AccountService,
@@ -31,8 +35,10 @@ export class AppComponent {
     private cdr: ChangeDetectorRef,
     private animationCtrl: AnimationController
   ) {
+    // memuat username dan nama lengkap yang tersimpan di localStorage (kosong jika belum ada)
     this.username = localStorage.getItem('app_username') ?? '';
     this.fullname = localStorage.getItem('app_fullname') ?? '';
+    // mendaftarkan Ionic PWA Elements ke window (dibutuhkan fitur seperti modal kamera di browser)
     defineCustomElements(window);
   }
   lightTheme = {
@@ -281,57 +287,61 @@ export class AppComponent {
     '--ion-background-color-step-950': '#edeeef',
   };
 
-  // dijalankan sekali saat komponen dibuat, saat ini kosong
+  // dijalankan sekali saat komponen diinisialisasi: mengecek status login dari localStorage lalu memulai timer splash screen
   ngOnInit() {
     this.isUserLoggedIn = localStorage.getItem('loggedInUserId') !== null;
 
     this.startTimer();
   }
 
-  // ganti ionViewDidEnter dgn ngAfterViewInit, karena ionViewDidEnter hanya jalan di komponen page yg dibuka lewat <ion-router-outlet>
+  // dijalankan setelah view dirender agar elemen .splash-content sudah ada di DOM; memakai ngAfterViewInit karena ionViewDidEnter hanya jalan di komponen page di dalam <ion-router-outlet>
   ngAfterViewInit() {
-    // animasi splash screen
+    // jalankan animasi masuk splash screen
     this.splashScreenAnim();
   }
 
+  // true kalau sudah login (loggedInUserId ada di localStorage), false kalau belum login
   isUserLoggedIn = false;
-  // true kalau sudah login, false kalau belum login
 
+  // keluar dari akun dan membersihkan status login, lalu mengarahkan pengguna kembali ke halaman login
   logout() {
     this.accountService.logout();
     // pindah ke halaman login
     this.router.navigate(['/login']);
   }
 
+  // memulai timer interval untuk menyembunyikan splash screen otomatis setelah 1,5 detik
   startTimer() {
-    // Jalan setiap 1.5 dtk
+    // jalan setiap 1,5 detik
     this.timerSubscription = interval(1500).subscribe(() => {
       this.timerCount++;
 
-      // jalankan 1 kali saja
+      // jalankan 1 kali saja lalu hentikan subscription agar tidak terjadi kebocoran memori
       if (this.timerCount == 1) {
         this.showSplash = false;
+        // memicu deteksi perubahan tampilan secara manual agar splash screen langsung hilang
         this.cdr.detectChanges();
         this.timerSubscription?.unsubscribe();
       }
     });
   }
 
+  // membuat dan memutar animasi fade-in sekaligus geser ke atas pada konten splash screen
   splashScreenAnim() {
     const htmlElement = document.querySelector('.splash-content') as
       HTMLElement;
     const animation = this.animationCtrl
       .create()
       .addElement(htmlElement)
-      .duration(700) // Animation duration in milliseconds
+      .duration(700) // durasi animasi dalam milidetik
       .iterations(1) 
       .keyframes([
-        { offset: 0, opacity: '0', transform: 'translateY(30px)' }, // Start with full opacity
+        { offset: 0, opacity: '0', transform: 'translateY(30px)' }, // mulai transparan dan bergeser 30px ke bawah
         { offset: 0.2, opacity: '0.2' },
         { offset: 0.4, opacity: '0.4' },
         { offset: 0.6, opacity: '0.6' },
         { offset: 0.8, opacity: '0.8' },
-        { offset: 1, opacity: '1', transform: 'translateY(0px)'},
+        { offset: 1, opacity: '1', transform: 'translateY(0px)'}, // berakhir terlihat penuh di posisi normal
       ]);
     animation.play();
   }

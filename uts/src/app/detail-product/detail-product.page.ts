@@ -2,8 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../product-service';
 
-// halaman detail produk, tautan dari kartu produk di halaman order menunjuk ke sini
-// peringatan: tidak ada rute di aplikasi yang memuat modul halaman ini, jadi alamat tautan itu tidak terdaftar
+// halaman detail produk versi lama (saat ini tidak digunakan; halaman detail aktif ada di product/detail)
+// peringatan: tidak ada rute di aplikasi yang memuat modul halaman ini, dan modul routing-nya belum mendaftarkan parameter :id
 @Component({
   selector: 'app-detail-product',
   templateUrl: './detail-product.page.html',
@@ -12,14 +12,14 @@ import { ProductService } from '../product-service';
 })
 export class DetailProductPage implements OnInit {
 
-  // angular memberikan route dan service yang dipakai bersama
+  // angular menyuntikkan route aktif dan service produk yang dipakai bersama
   constructor(private route: ActivatedRoute, private productService: ProductService) { }
 
-  id = 0; // nomor posisi produk di array, bukan id produk, diisi dari parameter rute
-  product:any[]=[]; // seluruh daftar produk dari service, layar memilih satu dengan product[id]
+  id = 0; // indeks posisi produk di array (bukan id produk dari database), diisi dari parameter rute
+  product:any[]=[]; // seluruh daftar produk dari service, template memilih satu elemen dengan product[id]
 
-  // jalan saat halaman dibuat, mengambil id dari url dan seluruh daftar produk
-  // peringatan: halaman order mengirim id produk dikurangi satu sebagai posisi di array, jadi hanya cocok kalau id produk berurutan dari satu tanpa lubang
+  // jalan saat halaman dibuat, mengambil parameter id dari url dan referensi seluruh daftar produk dari service
+  // peringatan: template mengakses product[id] sebagai indeks array berbasis nol, bukan mencari berdasarkan properti id produk
   ngOnInit() {
     // params langsung memberi nilai saat disubscribe, jadi id sudah terisi di baris berikutnya
     this.route.params.subscribe(params =>{

@@ -7,7 +7,7 @@ import { ChangeDetectorRef } from '@angular/core';
 import { Dexieservice } from '../dexieservice';
 import { interval, Subscription } from 'rxjs';
 
-// halaman daftar produk dengan pencarian dan tombol hapus
+// halaman daftar produk dengan pencarian, tombol hapus, dan dukungan mode offline (Dexie)
 @Component({
   selector: 'app-product',
   templateUrl: './product.page.html',
@@ -15,17 +15,17 @@ import { interval, Subscription } from 'rxjs';
   standalone: false,
 })
 export class ProductPage implements OnInit {
-  offlineModeIntervalCheck: number = 5000; // ms
+  offlineModeIntervalCheck: number = 5000; // jeda waktu pengecekan koneksi ke server secara berkala dalam milidetik (5 detik)
 
   products: any[] = []; // daftar produk yang tampil, diganti hasil pencarian saat sedang mencari
   originalProductList: any[] = []; // daftar lengkap disimpan terpisah supaya semua produk bisa dikembalikan saat pencarian dikosongkan
   searchQuery: string = ''; // teks di kotak pencarian, terhubung dua arah ke input
-  productsLength: number = 0; // jumlah produk yang belum terhapus untuk tulisan jumlah produk, dihitung di ngoninit dan dikurangi saat menghapus
+  productsLength: number = 0; // jumlah produk yang belum terhapus untuk label jumlah produk, dihitung lewat getNotDeletedProductCount dan dikurangi saat menghapus
 
-  offlineMode: boolean = false;
-  timerSubscription: Subscription | undefined;
+  offlineMode: boolean = false; // true saat koneksi ke server gagal: menampilkan info offline, data dari Dexie, dan menonaktifkan aksi tambah/ubah/hapus
+  timerSubscription: Subscription | undefined; // menyimpan langganan interval pengecekan koneksi agar bisa dihentikan saat keluar halaman
 
-  // angular memberikan service, router, dan animctrl yang dipakai bersama, 
+  // angular menyuntikkan service produk, router, account service, controller animasi, change detector, dan database lokal Dexie
   constructor(
     private productService: ProductService,
     private router: Router,
@@ -35,26 +35,26 @@ export class ProductPage implements OnInit {
     private dex: Dexieservice,
   ) { }
 
-  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
-  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+  isFirstLoading: boolean = true; // true sebelum data produk pertama kali tersedia, menahan tampilan daftar produk di template selama pemuatan awal
+  isLoading: boolean = false; // true saat sedang memuat data dari server atau Dexie, menampilkan spinner di template
 
-  // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
+  // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali saat komponen pertama kali dibuat
   ngOnInit() {
-    // kalau belum login, arahkan ke halaman login
-    // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
+    // kalau belum login, arahkan ke halaman login dan hentikan eksekusi fungsi
     if (this.accountService.isLogin == false) {
       this.router.navigate(['/login']);
       return;
     }
   }
 
+  // lifecycle ionic yang jalan setiap kali halaman akan tampil: memeriksa login, menampilkan cache sementara, mengecek koneksi (online ambil dari server, offline fallback ke Dexie), lalu memulai polling koneksi
   ionViewWillEnter() {
-    // kalau belum login, arahkan ke halaman login
+    // kalau belum login, arahkan ke halaman login dan hentikan eksekusi fungsi
     if (this.accountService.isLogin == false) {
       this.router.navigate(['/login']);
       return;
     }
-    // Jika ProductService sudah punya data dari kunjungan sebelumnya,
+    // jika ProductService sudah punya data dari kunjungan sebelumnya,
     // langsung tampilkan dulu agar tidak dianggap loading pertama kali
     if (this.productService.product.length > 0) {
       this.originalProductList = this.productService.product;
@@ -63,20 +63,24 @@ export class ProductPage implements OnInit {
       this.isFirstLoading = false;
     }
     
+    // aktifkan spinner loading dan paksa pembaruan tampilan sebelum mengecek koneksi
     this.isLoading = true;
     this.cdr.detectChanges();
 
-    // cek koneksi dulu
+    // cek koneksi ke server terlebih dahulu untuk menentukan mode online atau fallback offline
     this.productService.cekKoneksi().subscribe(
       (response) => {
+        // koneksi berhasil: matikan mode offline, ambil daftar kategori, lalu muat daftar produk dari server
         this.offlineMode = false;
         this.productService.getAllCategory().subscribe(
           (response) => {
             // console.log(response);
+            // simpan daftar kategori ke service lalu lanjut memuat daftar produk
             this.productService.kategori = response as any[];
             this.loadProducts();
           },
           (error) => {
+            // matikan spinner dan catat pesan error di konsol jika gagal mengambil kategori
             this.isLoading = false;
             console.error(error.error?.message || error);
             this.cdr.detectChanges();
@@ -85,8 +89,10 @@ export class ProductPage implements OnInit {
       },
       (error) => {
         // console.error(error);
+        // koneksi gagal atau timeout: aktifkan mode offline dan ambil salinan produk terakhir dari database lokal Dexie
         this.offlineMode = true;
         this.dex.getAllProducts().then((data) => {
+          // isi service dan daftar produk halaman dari data offline, hitung produk aktif, lalu matikan indikator loading
           this.productService.product = data;
           this.originalProductList = this.productService.product;
           this.products = this.productService.product;
@@ -97,27 +103,31 @@ export class ProductPage implements OnInit {
         });
       },
     );
+    // mulai timer pengecekan koneksi berkala selama halaman aktif
     this.startTimer();
   }
 
 
+  // lifecycle ionic yang jalan saat pengguna meninggalkan halaman
   ionViewWillLeave() {
-    // deletes timer so no leak ghghghg
+    // hentikan interval pengecekan koneksi agar tidak terjadi kebocoran memori (memory leak) di latar belakang
     this.timerSubscription?.unsubscribe();
   }
 
+  // menjalankan polling koneksi berkala untuk mendeteksi perpindahan status online dan offline secara otomatis
   startTimer() {
     this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
     
+    // jalankan pengecekan koneksi setiap offlineModeIntervalCheck milidetik
     this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
       // console.clear();
-      // cek koneksinya dulu
+      // cek koneksi ke server pada setiap tick interval
       this.productService.cekKoneksi().subscribe(
         (response) => {
-          // cek apakah status sebelumnya online atau offline. Kalau sebelumnya online, tidak perlu dijalankan
-          // Jika sebelumnya offline, maka kita harus memuat ulang data produk dari server
+          // hanya muat ulang jika status sebelumnya offline dan kini kembali online; kalau sudah online tidak perlu dijalankan lagi
           if (this.offlineMode) {
             this.offlineMode = false;
+            // sinkronkan ulang daftar kategori dan produk terbaru dari server
             this.productService.getAllCategory().subscribe(
               (response) => {
                 this.productService.kategori = response as any[];
@@ -125,6 +135,7 @@ export class ProductPage implements OnInit {
                 this.cdr.detectChanges();
               },
               (error) => {
+                // jika pengambilan kategori gagal, kembalikan status ke mode offline
                 this.offlineMode = true;
                 console.error(error.error.message);
               }
@@ -133,9 +144,10 @@ export class ProductPage implements OnInit {
         },
         (error) => {
           // console.error(error);
-          // cek apakah status sebelumnya online atau offline. Kalau sebelumnya offline, tidak perlu dijalankan
+          // hanya lakukan fallback Dexie jika status sebelumnya online lalu koneksi terputus; kalau sudah offline tidak perlu dijalankan lagi
           if (!this.offlineMode) {
             this.offlineMode = true;
+            // ambil salinan produk terakhir dari database lokal Dexie untuk ditampilkan saat offline
             this.dex.getAllProducts().then((data) => {
               this.productService.product = data;
               this.originalProductList = this.productService.product;
@@ -150,27 +162,33 @@ export class ProductPage implements OnInit {
   }
 
 
+  // mengambil seluruh daftar produk terbaru dari server, memperbarui tampilan, lalu menyimpannya ke Dexie sebagai cache offline
   loadProducts() {
+    // aktifkan spinner dan perbarui tampilan sebelum permintaan ke server dikirim
     this.isLoading = true;
     this.cdr.detectChanges();
 
     this.productService.getAllProduct().subscribe(
       (response) => {
+        // simpan hasil dari server ke service, daftar asli, dan daftar yang tampil di *ngFor, lalu hitung jumlah produk aktif
         this.productService.product = response as any[];
         this.originalProductList = this.productService.product;
-        this.products = this.productService.product; // <-- langsung isi variabel untuk *ngFor
+        this.products = this.productService.product; // langsung isi variabel yang dipakai *ngFor
         this.productsLength = this.getNotDeletedProductCount();
 
+        // matikan indikator loading karena data produk sudah berhasil dimuat
         this.isLoading = false;
         this.isFirstLoading = false;
 
-        this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
+        this.cdr.detectChanges(); // paksa pembaruan tampilan di dalam callback subscribe
+        // simpan salinan daftar produk terbaru ke database lokal Dexie untuk fallback offline
         this.saveToDB(this.originalProductList);
       },
       (error) => {
+        // matikan spinner dan perbarui tampilan jika permintaan daftar produk gagal
         this.isLoading = false;
         // console.error(error.error?.message || error);
-        this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
+        this.cdr.detectChanges(); // paksa pembaruan tampilan di dalam callback subscribe
       },
     );
   }
@@ -184,10 +202,12 @@ export class ProductPage implements OnInit {
       // ada teks pencarian, jadi tampilkan hanya produk yang namanya cocok
       this.products = this.productService.searchProduct(this.searchQuery);
     }
+    // hitung ulang jumlah produk aktif sesuai hasil saringan dan tandai komponen agar diperiksa ulang tampilannya
     this.productsLength = this.getNotDeletedProductCount();
     this.cdr.markForCheck();
   }
 
+  // menghitung jumlah produk yang belum ditandai terhapus (isDeleted === false) dari daftar products yang sedang tampil
   getNotDeletedProductCount(): number {
     let count = 0; // jumlah produk yang masih aktif, mulai dari nol
     for (let i = 0; i < this.products.length; i++) {
@@ -199,8 +219,9 @@ export class ProductPage implements OnInit {
     return count;
   }
 
-  // menghapus produk setelah pengguna setuju
+  // menghapus produk setelah pengguna menyetujui dialog konfirmasi, lengkap dengan animasi geser keluar
   deleteProduct(id: number) {
+    // ambil elemen kartu produk berdasarkan id untuk diberi animasi geser ke kanan dan memudar
     const deletedCard = document.querySelector('#product' + id) as HTMLElement;
     const animation = this.animCtrl
       .create()
@@ -212,7 +233,6 @@ export class ProductPage implements OnInit {
       .easing('ease-in');
 
     // kotak konfirmasi, isi blok hanya jalan kalau pengguna memilih ok
-    // isinya: jumlah dikurangi, produk ditandai terhapus di service, lalu daftar yang tampil diambil ulang dari service
     // tanda tanya sebelum name mencegah error kalau produk tidak ditemukan
     if (
       confirm(
@@ -223,10 +243,12 @@ export class ProductPage implements OnInit {
     ) {
       // kurangi jumlah yang tampil karena produk akan ditandai terhapus
       this.productsLength--;
+      // jalankan animasi terlebih dahulu, lalu kirim permintaan hapus ke server setelah animasi selesai
       animation.play().then(() => {
         this.productService.deleteProduct(id).subscribe(
           (response) => {
             // console.log(response);
+            // beri tahu pengguna, muat ulang produk terbaru dari server (sekaligus perbarui cache Dexie), dan hapus elemen kartu dari DOM
             alert('Data Berhasil Dihapus!');
             this.loadProducts();
             deletedCard.remove();
@@ -239,6 +261,7 @@ export class ProductPage implements OnInit {
     }
   }
 
+  // menyimpan salinan daftar produk ke database lokal IndexedDB (Dexie) agar tetap bisa dibaca saat mode offline
   saveToDB(products: any[]){
     this.dex.saveProduct(products).then(()=>
     {

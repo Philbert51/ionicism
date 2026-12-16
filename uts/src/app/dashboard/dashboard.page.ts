@@ -16,14 +16,14 @@ import { Dexieservice } from '../dexieservice';
   standalone: false,
 })
 export class DashboardPage implements OnInit {
-  dashboardData: any;
+  dashboardData: any; // menampung seluruh data ringkasan dashboard yang diterima dari server
 
   arrTodaysTransactions: any[] = []; // transaksi hari ini dari service
 
   todaysRevenue: number = 0; // total pendapatan hari ini
   todaysProfit: number = 0; // total keuntungan hari ini
   todaysTransactionNumber: number = 0; // jumlah transaksi hari ini
-  todaysItemsSold: number = 0; // jumlah transaksi hari ini
+  todaysItemsSold: number = 0; // total jumlah item yang terjual hari ini
   todaysBestSellerProduct: any; // objek produk terlaris hari ini, kosong sampai ada data
   todaysBestSellerQty: number = 0; // jumlah terjual dari produk terlaris hari ini
   numOfProducts: number = 0; // jumlah produk yang belum terhapus
@@ -36,65 +36,74 @@ export class DashboardPage implements OnInit {
   username: string = ''; // nama pengguna yang login, diisi di constructor dari account service
  
   offlineMode: boolean = false; // true kalau sedang offline
-  timerSubscription: Subscription | undefined;
-  offlineModeIntervalCheck: number = 5000; // ms
+  timerSubscription: Subscription | undefined; // langganan timer rxjs untuk mengecek status koneksi secara berkala
+  offlineModeIntervalCheck: number = 5000; // jeda waktu pengecekan koneksi otomatis dalam milidetik (5 detik)
 
-  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
-  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+  isFirstLoading: boolean = true; // indikator untuk menandai pemuatan pertama kali, menjadi false setelah data dashboard berhasil dimuat
+  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data dashboard, menjadi false setelah proses selesai
 
+  // angular menyuntikkan service transaksi, produk, router, akun, change detector, dan dexie, lalu mengambil username pengguna yang login
   constructor(private transactionservice: TransactionService, private productservice: ProductService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef, private productService: ProductService, private dex: Dexieservice) {
     this.username = this.accountService.getUsername();
   }
 
-  // jalan sekali saat halaman dibuat karena ionic menyimpan halaman di cache, tombol refresh memanggil fungsi ini lagi untuk memuat ulang data
+  // jalan sekali saat halaman dibuat, arahkan ke halaman login jika pengguna belum login
   ngOnInit() {
-    // kalau belum login, arahkan ke halaman login
-    // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
+    // kalau belum login, arahkan ke halaman login dan hentikan eksekusi
     if (!this.accountService.isLogin) {
       this.router.navigate(['/login']);
       return;
     }
   }
 
+  // jalan setiap kali halaman dashboard akan ditampilkan, cek status login dan koneksi lalu muat data dashboard
   ionViewWillEnter() {
+    // kalau belum login, arahkan ke halaman login dan hentikan eksekusi
     if (!this.accountService.isLogin) {
       this.router.navigate(['/login']);
       return;
     }
     
+    // aktifkan indikator loading sebelum mengecek koneksi
     this.isLoading = true;
     this.cdr.detectChanges();
     
-    // cek koneksi dulu
+    // cek koneksi ke server terlebih dahulu
     this.productService.cekKoneksi().subscribe(
       (response) => {
+        // koneksi tersedia, matikan mode offline lalu muat ulang data dashboard
         this.offlineMode = false;
-        // Refresh kembali data tiap buka hlm dashboard
         this.getDashboardData();
         this.cdr.detectChanges();
       },
       (error) => {
+        // koneksi gagal, aktifkan mode offline, hentikan loading, dan hitung jumlah produk dari dexie lokal
         this.offlineMode = true;
         this.isLoading = false;
         this.loadNumOfProductsFromDexie();
         this.cdr.detectChanges();
       }
     );
+    // mulai pengecekan koneksi secara berkala
     this.startTimer();
   }
 
+  // jalan sebelum halaman ditinggalkan, hentikan timer pemantau koneksi agar tidak terjadi kebocoran memori
   ionViewWillLeave() {
-    // deletes timer so no leak ghghghg
+    // hentikan timer pemantau koneksi
     this.timerSubscription?.unsubscribe();
   }
 
+  // memulai timer berkala untuk memantau perubahan status koneksi online dan offline
   startTimer() {
+    // hentikan timer sebelumnya jika ada agar tidak menumpuk
     this.timerSubscription?.unsubscribe();
 
+    // jalankan pengecekan koneksi setiap interval offlineModeIntervalCheck
     this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
       this.productService.cekKoneksi().subscribe(
         (response) => {
-          // Jika sebelumnya offline, dan sekarang online, refresh data dashboard
+          // jika sebelumnya offline dan sekarang online, matikan mode offline lalu muat ulang data dashboard
           if (this.offlineMode) {
             this.offlineMode = false;
             this.getDashboardData();
@@ -102,7 +111,7 @@ export class DashboardPage implements OnInit {
           }
         },
         (error) => {
-          // Jika sebelumnya online, dan sekarang offline, set offlineMode ke true
+          // jika sebelumnya online dan sekarang offline, aktifkan mode offline dan ambil jumlah produk dari dexie lokal
           if (!this.offlineMode) {
             this.offlineMode = true;
             this.loadNumOfProductsFromDexie();
@@ -114,12 +123,15 @@ export class DashboardPage implements OnInit {
   }
   
 
+  // mengambil ringkasan data penjualan dan produk terlaris dari server
   getDashboardData() {
+    // aktifkan indikator loading sebelum memanggil API
     this.isLoading = true;
     this.cdr.detectChanges();
 
     this.transactionservice.getDashboardSummary().subscribe(
       (data) => {
+        // simpan dan petakan seluruh data ringkasan dashboard dari respon server ke properti halaman
         this.dashboardData = data;
 
         this.todaysRevenue = this.dashboardData.todaysRevenue;
@@ -137,11 +149,13 @@ export class DashboardPage implements OnInit {
         this.adaTodaysBestSeller = this.dashboardData.adaTodaysBestSeller;
         this.adaAllTimeBestSeller = this.dashboardData.adaAllTimeBestSeller;
         
+        // matikan indikator loading dan tandai pemuatan pertama selesai
         this.isLoading = false;
         this.isFirstLoading = false;
         this.cdr.detectChanges();
       },
       (error) => {
+        // jika gagal memuat data dari server, aktifkan mode offline dan hitung jumlah produk dari dexie lokal
         this.offlineMode = true;
         this.isLoading = false;
         this.loadNumOfProductsFromDexie();
@@ -150,14 +164,17 @@ export class DashboardPage implements OnInit {
     );
   }
 
+  // menghitung jumlah produk yang belum terhapus dari database lokal dexie sebagai cadangan saat offline
   loadNumOfProductsFromDexie() {
     this.dex.getAllProducts().then((data) => {
       let count = 0;
+      // hitung hanya produk yang status isDeleted-nya false
       for (let i = 0; i < data.length; i++) {
         if (data[i].isDeleted === false) {
           count++;
         }
       }
+      // simpan total produk aktif lalu perbarui tampilan
       this.numOfProducts = count;
       this.cdr.detectChanges();
     });

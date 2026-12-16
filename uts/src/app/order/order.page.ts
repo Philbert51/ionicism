@@ -5,7 +5,7 @@ import { CartService } from '../cart-service';
 import { remove } from 'dexie';
 import { interval, Subscription } from 'rxjs';
 
-// halaman order, tempat memilih produk dan memasukkannya ke keranjang
+// halaman order, tempat memilih produk dan memasukkannya ke keranjang (disimpan di transactionService.cart dan localStorage)
 @Component({
   selector: 'app-order',
   templateUrl: './order.page.html',
@@ -14,50 +14,49 @@ import { interval, Subscription } from 'rxjs';
 })
 export class OrderPage implements OnInit {
 
-  // angular memberikan instance service yang dipakai bersama, jadi semua halaman memakai data yang sama
-  // angular hands this page the shared service instances, so every page works on the same data
+  // angular menyuntikkan instance service bersama (produk, transaksi/keranjang, cart) dan ChangeDetectorRef untuk pembaruan tampilan manual
   constructor(private productService: ProductService,
     private transactionService: TransactionService,
     private cartService: CartService,
     private cdr: ChangeDetectorRef) { }
-  offlineModeIntervalCheck: number = 5000; // ms
-  offlineMode: boolean = false;
-  timerSubscription: Subscription | undefined;
+  offlineModeIntervalCheck: number = 5000; // interval pengecekan koneksi ke server dalam milidetik (5 detik)
+  offlineMode: boolean = false; // penanda status offline; true menyembunyikan daftar produk dan menampilkan pesan offline
+  timerSubscription: Subscription | undefined; // menyimpan subscription interval pengecekan koneksi agar bisa dihentikan saat keluar halaman
 
 
-  // daftar produk yang tampil di layar, diganti hasil pencarian saat sedang mencari
-  products: any[] = []; // list shown on screen, swapped for the search result while searching
+  // daftar produk yang tampil di layar, diganti hasil pencarian saat pengguna mengetik di kotak pencarian
+  products: any[] = [];
 
-  // array yang sama dengan milik service, bukan salinan
-  transactions: any[] = []; // same array object as the service, not a copy
-
-
-  // teks di kotak pencarian, terhubung dua arah dengan ngmodel
-  searchQuery: string = ''; // text in the search box, two way bound with ngmodel
-
-  // daftar lengkap disimpan terpisah supaya semua produk bisa dikembalikan saat pencarian dikosongkan
-  originalProductList: any[] = []; // full list kept aside so clearing the search can bring everything back
+  // referensi array transaksi dari transactionService (diisi di refreshData dan dibaca oleh activeTransactionId)
+  transactions: any[] = [];
 
 
-  // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
-  // isinya adalah referensi ke array milik service, bukan salinan
-  // ionic caches this page, so this runs once and not on every visit
-  // these are references to the service arrays, not copies
+  // teks di kotak pencarian, terhubung dua arah dengan ngModel
+  searchQuery: string = '';
+
+  // daftar lengkap produk dari server, disimpan terpisah supaya semua produk bisa dikembalikan saat pencarian dikosongkan
+  originalProductList: any[] = [];
+
+
+  // dijalankan sekali saat halaman pertama kali dibuat (ionic menyimpan halaman di cache); pemuatan data dan cek koneksi kini dilakukan di ionViewWillEnter
   ngOnInit() {
     //this.refreshData();
     // cek koneksi dulu
   }
 
+  // dipanggil saat pengguna meninggalkan halaman, menghentikan timer pengecekan koneksi agar tidak terjadi memory leak
   ionViewWillLeave() {
-    this.timerSubscription?.unsubscribe(); // stop the timer when leaving the page
+    this.timerSubscription?.unsubscribe(); // hentikan timer pengecekan koneksi saat keluar halaman
   }
 
+  // memulai pengecekan koneksi berkala setiap 5 detik (offlineModeIntervalCheck) untuk memantau perubahan status online/offline
   startTimer(){
     this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
     this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      // kirim permintaan cek koneksi ke server pada setiap interval
       this.productService.cekKoneksi().subscribe(
         (response) => {
-          // kalau sebelumnya offline, sekarang online, maka muat ulang data
+          // kalau sebelumnya offline lalu kembali online, matikan mode offline dan muat ulang produk serta keranjang dari localStorage
           if (this.offlineMode) {
             this.offlineMode = false;
             this.loadProducts();
@@ -66,7 +65,7 @@ export class OrderPage implements OnInit {
           }
         },
         (error) => {
-          // kalau sebelumnya online, sekarang offline, maka tampilkan pesan
+          // kalau sebelumnya online lalu gagal terhubung, aktifkan mode offline dan perbarui tampilan
           if (!this.offlineMode) {
             this.offlineMode = true;
             console.error('Koneksi terputus, masuk mode offline');
@@ -77,10 +76,13 @@ export class OrderPage implements OnInit {
     });
   }
 
+  // dipanggil setiap kali halaman akan tampil: mengecek koneksi, memuat kategori dan produk dari server, memuat keranjang dari localStorage, lalu memulai timer
   ionViewWillEnter() {
+    // pastikan server dapat dijangkau terlebih dahulu
     this.productService.cekKoneksi().subscribe(
       (response) => {
         this.offlineMode = false;
+        // ambil daftar kategori terlebih dahulu, lalu muat daftar produk dan isi keranjang dari localStorage
         this.productService.getAllCategory().subscribe(
           (response) => {
             this.loadProducts();
@@ -93,23 +95,27 @@ export class OrderPage implements OnInit {
         );
       },
       (error) => {
+        // jika gagal terhubung ke server, aktifkan tampilan mode offline
         console.error(error.error?.message || error);
         this.offlineMode = true;
         this.cdr.detectChanges();
       }
     );
+    // mulai timer pengecekan koneksi berkala dan tandai tampilan untuk dicek ulang
     this.startTimer();
     this.cdr.markForCheck();
   }
 
+  // mengambil seluruh data produk dari server melalui ProductService dan menyimpannya ke properti halaman
   loadProducts() {
     this.productService.getAllProduct().subscribe(
       (response) => {
+        // simpan hasil API ke service, daftar asli (untuk reset pencarian), dan daftar yang tampil di layar
         this.productService.product = response as any[];
         this.originalProductList = this.productService.product;
-        this.products = this.productService.product; // <-- langsung isi variabel untuk *ngFor
+        this.products = this.productService.product; // langsung isi variabel yang dirender oleh *ngFor
         //this.productsLength = this.getNotDeletedProductCount();
-        this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
+        this.cdr.detectChanges(); // paksa deteksi perubahan di dalam subscribe agar tampilan segera terbarui
         //this.saveToDB(this.originalProductList);
       },
       (error) => {
@@ -117,7 +123,7 @@ export class OrderPage implements OnInit {
       }
     );
   }
-  // mengambil ulang referensi data dari service, juga dipanggil oleh tombol refresh
+  // menyinkronkan ulang referensi data produk dan transaksi dari service ke properti halaman
   refreshData() {
     this.products = this.productService.product;
     this.transactions = this.transactionService.transactions;
@@ -125,10 +131,8 @@ export class OrderPage implements OnInit {
   }
 
 
-  // mengembalikan id transaksi yang belum selesai, dipakai oleh tautan tombol keranjang
-  // peringatan: hasilnya 0 kalau tidak ada, dan tidak ada transaksi asli dengan id 0
-  // returns the id of the unfinished transaction, the cart button link uses it
-  // warning: returns 0 when there is none, and no real transaction has the id 0
+  // mengembalikan id transaksi yang belum selesai dari array transactions, dipakai untuk parameter rute tombol "Lihat Keranjang"
+  // catatan: mengembalikan 0 kalau tidak ada transaksi aktif di array transactions (kini keranjang disimpan di transactionService.cart)
   activeTransactionId(): number {
     let id = 0; // id transaksi aktif, tetap 0 kalau tidak ada
 
@@ -141,10 +145,10 @@ export class OrderPage implements OnInit {
     return id;
   }
 
-  // mengembalikan jumlah yang dipilih di kartu produk, bukan stok
-  // returns the quantity chosen on the product card, this is not the stock
+  // mengembalikan jumlah produk yang sudah masuk ke transactionService.cart.items (bukan stok), atau 0 jika belum ada di keranjang
   quantity(p_productId: number): number {
     // return jumlah;
+    // cari produk berdasarkan id di dalam daftar item keranjang
     for (let i = 0; i < this.transactionService.cart.items.length; i++) {
       if (p_productId == this.transactionService.cart.items[i].id) {
         return this.transactionService.cart.items[i].quantity;
@@ -153,25 +157,23 @@ export class OrderPage implements OnInit {
     return 0;
   }
 
-  // true kalau jumlah pilihan sudah mencapai stok, tombol tambah dinonaktifkan dengan ini
-  // true when the chosen quantity reached the stock, the plus button is disabled with this
+  // mengembalikan true jika jumlah produk di keranjang sudah mencapai atau melebihi stok, dipakai untuk menonaktifkan tombol tambah (+)
   isMaxed(p_productId: number): boolean {
     let p = this.productService.getProductById(p_productId);
     let qty = this.quantity(p_productId)
     let produkStok = p!!.stock;
 
-    // kalau masih di bawah stok berarti satu lagi masih boleh dipilih
-    // still below the stock means one more can be chosen
+    // kalau jumlah di keranjang masih di bawah stok, masih boleh ditambah
     if (qty < produkStok) return false;
     else return true;
   }
 
-  // true kalau jumlah pilihan tinggal satu atau kurang, tombol kurang dinonaktifkan dengan ini
+  // mengembalikan true jika jumlah produk di keranjang kurang dari 1 (yaitu 0), dipakai untuk menonaktifkan tombol kurang (-)
   isOne(p_productId: number): Boolean {
     let p = this.productService.getProductById(p_productId);
-    let is1 = false; // hasil pemeriksaan, false sampai terbukti jumlahnya satu atau kurang
+    let is1 = false; // hasil pemeriksaan, false sampai terbukti jumlah di keranjang kurang dari 1
     let qty = this.quantity(p_productId)
-    // hanya diperiksa kalau produknya ditemukan
+    // hanya diperiksa kalau produknya ditemukan di ProductService
     if (p != null) {
       if (qty < 1) {
         is1 = true;
@@ -180,13 +182,13 @@ export class OrderPage implements OnInit {
     return is1;
   }
 
-  // true kalau tidak ada transaksi yang belum selesai, tombol lihat keranjang dinonaktifkan dengan ini
+  // mengembalikan true jika belum ada item di transactionService.cart.items, dipakai untuk menonaktifkan tombol "Lihat Keranjang"
   isCartEmpty(): Boolean {
-    return this.transactionService.cart.items.length === 0; // keranjang kosong kalau tidak ada item di dalamnya
+    return this.transactionService.cart.items.length === 0; // keranjang dianggap kosong kalau tidak ada item di dalamnya
   }
 
-  // memasukkan produk dengan jumlah pilihan ke keranjang aktif lalu mengurangi stoknya
-  // kalau belum ada keranjang aktif maka dibuat dulu
+  // fungsi peninggalan alur lama untuk menghitung subtotal produk berdasarkan jumlah di keranjang
+  // penambahan item ke keranjang kini dilakukan langsung lewat TambahQty dan pengurangan stok ditangani backend saat konfirmasi transaksi
   TambahKeKeranjang(p_productId: number, p_productPrice: number) {
     let p = this.productService.getProductById(p_productId);
     let qty = this.quantity(p_productId)
@@ -203,14 +205,17 @@ export class OrderPage implements OnInit {
     // }
   }
 
-  // menaikkan jumlah pilihan satu, tapi tidak boleh melebihi stok
+  // menambah jumlah produk sebanyak 1 di transactionService.cart.items (maksimal sesuai stok) lalu menyimpannya ke localStorage
+  // stok produk tidak dikurangi langsung di sini karena pengurangan stok dilakukan backend saat konfirmasi transaksi
   TambahQty(p_productId: number) {
     let p = this.productService.getProductById(p_productId);
     let qty = this.quantity(p_productId)
 
+    // hentikan jika jumlah di keranjang sudah mencapai atau melebihi stok tersedia
     if (qty >= p!!.stock) return;
 
-    let isInCart = false;
+    let isInCart = false; // penanda apakah produk sudah ada di dalam keranjang
+    // cari produk di keranjang; jika sudah ada, naikkan quantity dan hitung ulang subtotalnya
     for (let i = 0; i < this.transactionService.cart.items.length; i++) {
       if (p_productId == this.transactionService.cart.items[i].id) {
         this.transactionService.cart.items[i].quantity++;
@@ -221,6 +226,7 @@ export class OrderPage implements OnInit {
         break
       }
     }
+    // jika produk belum ada di keranjang, tambahkan sebagai item baru dengan quantity awal 1
     if (isInCart == false) {
       this.transactionService.cart.items.push({
         id: p_productId,
@@ -230,18 +236,21 @@ export class OrderPage implements OnInit {
         subtotal: p!!.sellingPrice
       })
     }
+    // log untuk debugging saat tombol tambah ditekan
     console.log("+ ditekan")
     console.log(qty)
+    // simpan perubahan keranjang ke localStorage
     this.transactionService.saveCart();
   }
 
-  // menurunkan jumlah pilihan satu, tapi tidak boleh di bawah nol
+  // mengurangi jumlah produk sebanyak 1 di transactionService.cart.items, menghapus item jika mencapai 0, lalu menyimpan ke localStorage
+  // stok produk tidak diubah di sini karena pengurangan stok baru dilakukan backend saat konfirmasi transaksi
   KurangQty(p_productId: number) {
     let p = this.productService.getProductById(p_productId);
     if (p != null) {
       let qty = this.quantity(p_productId)
 
-      // jumlah hanya turun kalau masih di atas nol
+      // jumlah hanya dikurangi kalau masih di atas nol
       if (qty > 0) {
         for (let i = 0; i < this.transactionService.cart.items.length; i++) {
           if (p_productId == this.transactionService.cart.items[i].id) {
@@ -256,17 +265,18 @@ export class OrderPage implements OnInit {
         }
       }
       else {
-        // tidak melakukan apa pun karena jumlah sudah nol
+        // jika jumlah sudah nol atau kurang, pastikan item dihapus dari keranjang
         qty = qty;
         this.removeProduk(p_productId);
         // tangani cart pada local storage, hapus item dari cart jika quantity = 0
       }
     }
+    // simpan kondisi keranjang terbaru ke localStorage
     this.transactionService.saveCart();
   }
 
 
-  // true kalau stok habis, tombol tambah ke keranjang dinonaktifkan dengan ini
+  // mengembalikan true jika stok produk habis (0)
   isStockEmpty(p_productId: number): Boolean {
     let p = this.productService.getProductById(p_productId);
     if (p!!.stock == 0) return true;
@@ -274,26 +284,26 @@ export class OrderPage implements OnInit {
   }
 
 
-  // dipanggil setiap tombol dilepas di kotak pencarian, daftar produk langsung disaring
+  // dipanggil setiap tombol keyboard dilepas di kotak pencarian, langsung menyaring daftar produk yang tampil
   searchProduct() {
-    // kotak pencarian kosong, jadi tampilkan semua produk lagi
+    // kotak pencarian kosong, jadi tampilkan semua produk lagi dari daftar asli
     if (!this.searchQuery || this.searchQuery.trim() == '') {
       this.products = this.originalProductList;
     } else {
-      // ada teks pencarian, jadi tampilkan hanya produk yang cocok
+      // ada teks pencarian, jadi tampilkan hanya produk yang namanya cocok
       this.products = this.productService.searchProduct(this.searchQuery);
     }
   }
+  // menghapus satu produk dari transactionService.cart.items dan menyimpannya ke localStorage (tanpa mengubah stok produk)
   removeProduk(p_productId: number) {
     let items = this.productService.getProductById(p_productId);
 
 
-    // hanya lanjut kalau items dan transaksinya ada
+    // hanya lanjut kalau data produk ditemukan di ProductService
     if (items != null) {
-      // cari baris items yang akan dihapus
+      // cari baris item yang sesuai di dalam keranjang untuk dihapus
       for (let i = 0; i < this.transactionService.cart.items.length; i++) {
-        // service hanya dipanggil kalau itemsnya benar benar ada di keranjang ini
-        // only call the service when the product really is in this cart
+        // hapus item melalui service dan perbarui localStorage jika produk benar-benar ada di keranjang
         if (this.transactionService.cart.items[i].id == p_productId) {
           this.transactionService.deleteitems(p_productId);
           this.transactionService.saveCart();
@@ -302,8 +312,8 @@ export class OrderPage implements OnInit {
       }
 
 
-      // hanya untuk debug
-      console.log(this.transactionService.cart); // debug output only
+      // output log keranjang hanya untuk kebutuhan debug
+      console.log(this.transactionService.cart);
     }
   }
 }

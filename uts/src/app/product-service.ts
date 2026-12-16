@@ -2,28 +2,31 @@ import { Service, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
 
-// satu instance dipakai bersama oleh semua halaman, jadi data produk sama di seluruh aplikasi
+// satu instance dipakai bersama oleh semua halaman, mengelola data produk dan kategori melalui backend PHP API
 @Service()
 export class ProductService {
+  // instance HttpClient untuk memanggil endpoint produk, kategori, dan cek koneksi di PHP API
   private http = inject(HttpClient);
-  // Update: coba implementasi kategori
+  // daftar kategori yang diambil dari server, dipakai untuk menampilkan nama kategori di daftar produk dan di form tambah/ubah produk
+  kategori: any[] = [];
+  // daftar produk yang diambil dari server, dipakai untuk menampilkan daftar produk di halaman produk
+  product: any[] = [];
 
-  kategori: any[] = []; // daftar kategori yang diambil dari server, dipakai untuk menampilkan nama kategori di daftar produk dan di form tambah/ubah produk
-  product: any[] = []; // daftar produk yang diambil dari server, dipakai untuk menampilkan daftar produk di halaman produk
-
+  // mengambil seluruh daftar kategori dari server melalui get_category.php
   getAllCategory(): Observable<any> {
-    // mengambil data kategori dari server
     return this.http.get(
       'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_category.php',
     );
   }
 
+  // mengambil seluruh daftar produk dari server melalui get_product.php
   getAllProduct(): Observable<any> {
     return this.http.get(
       'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_product.php',
     );
   }
 
+  // mengecek ketersediaan koneksi ke server melalui cek_koneksi.php dengan batas waktu tunggu (timeout) 5 detik
   cekKoneksi(): Observable<any> {
     return this.http
       .get(
@@ -53,11 +56,13 @@ export class ProductService {
     p_kategori: number,
     p_urlType: string = 'external',
   ): Observable<any> {
+    // siapkan header dan body form-urlencoded untuk request POST
     const headers = new HttpHeaders({
       'Content-Type': 'application/x-www-form-urlencoded',
     });
     const body = new URLSearchParams();
 
+    // bersihkan spasi berlebih pada input teks dan gambar
     const name = (p_name ?? '').trim();
     const description = (p_description ?? '').trim();
     const image = (p_imageUrl ?? '').trim();
@@ -69,6 +74,7 @@ export class ProductService {
     body.set('description', description);
     body.set('stock', String(p_stock ?? 0));
 
+    // hanya kirim field angka (harga jual, harga beli, kategori) jika nilainya valid (bukan null/undefined/NaN)
     if (
       p_sellingPrice !== null &&
       p_sellingPrice !== undefined &&
@@ -93,12 +99,14 @@ export class ProductService {
 
     body.set('urlType', urlType);
 
+    // kirim data gambar sebagai base_64 jika dari kamera (local), atau sebagai imageUrl jika URL eksternal
     if (urlType === 'local') {
       body.set('base_64', image);
     } else {
       body.set('imageUrl', image);
     }
 
+    // kirim data produk baru ke server
     return this.http.post(
       'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/create_product.php',
       body.toString(),
@@ -128,7 +136,7 @@ export class ProductService {
   //   return notDeletedProducts;
   // }
 
-  // Andrea add method get product berdasarkan id
+  // mencari satu produk berdasarkan id dari daftar produk yang tersimpan di memori (this.product)
   getProductById(id: number) {
     for (let i in this.product) {
       // perbandingan longgar, jadi id berupa string dari route tetap cocok dengan id berupa angka
@@ -142,7 +150,7 @@ export class ProductService {
     return null;
   }
 
-  // mengubah data satu produk berdasarkan id
+  // mengubah data satu produk berdasarkan id ke server melalui update_product.php
   updateProduct(
     id: number,
     p_name: string,
@@ -154,7 +162,7 @@ export class ProductService {
     p_kategori: number,
     p_urlType: string = 'external',
   ): Observable<any> {
-    // cari produk dengan id yang sama
+    // logika lama (memori lokal): cari produk dengan id yang sama lalu ubah langsung di array
     // for (let i = 0; i < this.product.length; i++) {
     //   if (this.product[i].id == id) {
     //     // timpa setiap field produk dengan nilai baru dari form
@@ -170,11 +178,13 @@ export class ProductService {
     //     break;
     //   }
     // }
+    // siapkan header dan body form-urlencoded untuk request POST
     const headers = new HttpHeaders({
       'Content-Type': 'application/x-www-form-urlencoded',
     });
     const body = new URLSearchParams();
 
+    // bersihkan spasi pada input teks dan deteksi apakah foto berupa upload Base64 baru atau foto lokal lama di server
     const name = (p_name ?? '').trim();
     const description = (p_description ?? '').trim();
     const image = (p_imageUrl ?? '').trim();
@@ -190,6 +200,7 @@ export class ProductService {
     body.set('description', description);
     body.set('stock', String(p_stock ?? 0));
 
+    // hanya kirim field angka (harga jual, harga beli, kategori) jika nilainya valid (bukan null/undefined/NaN)
     if (
       p_sellingPrice !== null &&
       p_sellingPrice !== undefined &&
@@ -214,6 +225,7 @@ export class ProductService {
 
     body.set('urlType', urlType);
 
+    // kirim base_64 jika ada upload foto kamera baru, selain itu kirim imageUrl
     if (isBase64Upload) {
       body.set('base_64', image);
     } else {
@@ -221,8 +233,9 @@ export class ProductService {
       body.set('imageUrl', image);
     }
 
-    console.log(body.toString()); // Debug: log the body to check the data being sent
+    console.log(body.toString()); // debug: cetak isi body ke konsol untuk memeriksa data yang dikirim
 
+    // kirim pembaruan produk ke server
     return this.http.post(
       'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/update_product.php',
       body.toString(),
@@ -248,8 +261,9 @@ export class ProductService {
     return tempProducts;
   }
 
-  // menghapus produk dengan menandainya terhapus saja, datanya tetap ada supaya transaksi lama tetap bisa menampilkan produk ini
+  // menghapus produk (soft delete di server melalui delete_product.php) agar riwayat transaksi lama tetap bisa menampilkan produk ini
   deleteProduct(id: number) {
+    // logika lama (memori lokal): hanya menandai isDeleted = true pada array lokal
     // for (let i = 0; i < this.product.length; i++) {
     //   if (this.product[i].id == id) {
     //     // hanya diberi tanda terhapus, produk tidak dibuang dari daftar
@@ -258,6 +272,7 @@ export class ProductService {
     //   }
     // }
 
+    // susun header dan body form-urlencoded berisi id produk yang akan dihapus
     const headers = new HttpHeaders({
       'Content-Type': 'application/x-www-form-urlencoded',
     });

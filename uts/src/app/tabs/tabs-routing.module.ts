@@ -2,10 +2,10 @@ import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 import { TabsPage } from './tabs.page';
 
-// rute tab: komponen tabs menjadi kerangka dan setiap halaman menjadi anak yang tampil di dalamnya
+// rute milik halaman tab
 const routes: Routes = [
   {
-    // alamat kosong menampilkan kerangka tab, rute di dalam children tampil di dalam kerangka ini
+    // alamat kosong menampilkan halaman tab itu sendiri
     path: '',
     component: TabsPage,
   }

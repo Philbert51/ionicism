@@ -18,45 +18,54 @@ export class LoginPage implements OnInit {
   password = ''; // teks password yang diketik, terhubung dua arah ke input
 
   offlineMode: boolean = false; // true kalau sedang offline
-  timerSubscription: Subscription | undefined;
-  offlineModeIntervalCheck: number = 5000; // ms
+  timerSubscription: Subscription | undefined; // langganan timer rxjs untuk mengecek status koneksi secara berkala
+  offlineModeIntervalCheck: number = 5000; // jeda waktu pengecekan koneksi otomatis dalam milidetik (5 detik)
 
   isLoading: boolean = false; // true saat menunggu respon dari server, menampilkan spinner di tombol login
 
-  // angular memberikan router, account service, dan pembuat animasi dari ionic yang dipakai bersama
+  // angular memberikan router, account service, pembuat animasi ionic, change detector, dan product service yang dipakai bersama
   constructor(private router: Router, private accountService: AccountService, public animCtrl: AnimationController, private cdr: ChangeDetectorRef, private productService:ProductService) { }
 
-  // kosong, tidak ada yang perlu disiapkan saat halaman dibuat
+  // jalan sekali saat halaman dibuat, langsung arahkan ke dashboard kalau pengguna sudah login
   ngOnInit() {
+    // kalau sudah login, pindah ke dashboard dan hentikan eksekusi
     if (this.accountService.isLogin) {
       this.router.navigate(['/dashboard']);
       return;
     }
+    // perbarui tampilan komponen
     this.cdr.detectChanges();
   }
 
+  // jalan setiap kali sebelum halaman login tampil, cek koneksi awal lalu mulai timer pemantau koneksi
   ionViewWillEnter() {
-    // cek koneksi dulu
+    // cek koneksi ke server terlebih dahulu
     this.productService.cekKoneksi().subscribe(
       (response) => {
+        // koneksi tersedia, matikan mode offline lalu perbarui tampilan
         this.offlineMode = false;
         this.cdr.detectChanges();
       },
       (error) => {
+        // koneksi gagal, aktifkan mode offline lalu perbarui tampilan
         this.offlineMode = true;
         this.cdr.detectChanges();
       }
     );
+    // mulai pengecekan koneksi secara berkala
     this.startTimer();
   }
 
+  // memulai timer berkala untuk memantau perubahan status koneksi online dan offline
   startTimer() {
+    // hentikan timer sebelumnya jika ada agar tidak menumpuk
     this.timerSubscription?.unsubscribe();
 
+    // jalankan pengecekan koneksi setiap interval offlineModeIntervalCheck
     this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
       this.productService.cekKoneksi().subscribe(
         (response) => {
-          // Jika sebelumnya offline, dan sekarang online, set offlineMode ke false
+          // jika sebelumnya offline dan sekarang online, matikan mode offline lalu putar ulang animasi login
           if (this.offlineMode) {
             this.offlineMode = false;
             this.cdr.detectChanges();
@@ -64,7 +73,7 @@ export class LoginPage implements OnInit {
           }
         },
         (error) => {
-          // Jika sebelumnya online, dan sekarang offline, set offlineMode ke true
+          // jika sebelumnya online dan sekarang offline, aktifkan mode offline lalu perbarui tampilan
           if (!this.offlineMode) {
             this.offlineMode = true;
           }
@@ -79,6 +88,7 @@ export class LoginPage implements OnInit {
     this.loginAnimation();
   }
 
+  // menjalankan animasi muncul pelan dan geser ke atas untuk kartu login lalu judul halaman
   loginAnimation() {
         // ambil elemen kartu login dan judul dari dom
     // as htmlelement memberi tahu typescript bahwa hasilnya pasti ada, padahal queryselector bisa mengembalikan null
@@ -97,12 +107,13 @@ export class LoginPage implements OnInit {
       this.animCtrl.create().addElement(headerText).duration(500).fromTo("transform", "translateY(70px)", "translateY(0)").easing("ease-out").play()
     });
     //</animations>
+    // pastikan perubahan tampilan terdeteksi angular
     this.cdr.detectChanges();
   }
 
-  // jalan sebelum halaman ditinggalkan, kartu dan judul dibuat transparan lagi
+  // jalan sebelum halaman ditinggalkan, hentikan timer koneksi lalu kembalikan kartu dan judul menjadi transparan
   ionViewWillLeave() {
-    // deletes timer so no leak ghghghg
+    // hentikan timer pemantau koneksi agar tidak terjadi kebocoran memori
     this.timerSubscription?.unsubscribe();
     // ambil lagi elemen kartu login dan judul dari dom
     const loginCard = document.querySelector(".login-card") as HTMLElement; // as HTMLElement = trust me bro it will never be null
@@ -118,9 +129,11 @@ export class LoginPage implements OnInit {
     this.isLoading = true; // tampilkan spinner di tombol login
     this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
     
+    // kirim kredensial login ke server melalui account service
     this.accountService.checkLogin(this.username, this.password).subscribe(
       (response) => {
         // console.log(response);
+        // login berhasil: simpan status login, data pengguna, dan id pengguna ke localstorage
         this.accountService.isLogin = true;
         this.accountService.user = response.data;
         localStorage.setItem('loggedInUserId', response.data.id.toString());
@@ -129,9 +142,10 @@ export class LoginPage implements OnInit {
         this.router.navigate(['/dashboard']);
       },
       (error) => {
+        // login gagal: tampilkan pesan error dari server lalu kembalikan status tombol
         alert('Login gagal: ' + error.error.message);
         this.isLoading = false; // sembunyikan spinner di tombol login
-        this.cdr.detectChanges(); // pastikan spinner hilang sebelum menunggu respon server
+        this.cdr.detectChanges(); // pastikan spinner hilang setelah proses login gagal
       }
     );
   }

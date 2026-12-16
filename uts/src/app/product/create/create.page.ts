@@ -18,9 +18,9 @@ export class CreatePage implements OnInit {
   hargaJual: number = 1; // harga jual produk
   stock: number = 1; // stok awal produk
 
-  imageUrl: string = ''; // alamat gambar produk, boleh dikosongkan
-  imageType: string = 'external'; // tipe gambar, bisa "external" atau "local", diisi dari account service dan terhubung dua arah ke radio button
-  base64: string = ''; // base64 string of the captured image
+  imageUrl: string = ''; // alamat URL gambar eksternal produk, boleh dikosongkan
+  imageType: string = 'external'; // jenis sumber gambar: "external" (URL) atau "local" (foto kamera), default "external" dan terhubung dua arah ke radio button
+  base64: string = ''; // string data URI base64 hasil foto dari kamera untuk pratinjau di layar dan diunggah ke server saat jenis gambar "local"
 
   deskripsi: string = ''; // deskripsi produk
   selectedKategori: number = -1; // id kategori yang dipilih, minus satu berarti belum dipilih
@@ -34,7 +34,7 @@ export class CreatePage implements OnInit {
   isFirstHargaJual: boolean = true; // true sampai kolom harga jual pernah ditinggalkan
   isFirstStock: boolean = true; // true sampai kolom stok pernah ditinggalkan
 
-  isLoading: boolean = false; // true saat menunggu respon dari server, menampilkan spinner di tombol simpan
+  isLoading: boolean = false; // true saat mengirim produk baru ke server: menonaktifkan input form dan menampilkan spinner di tombol simpan
 
   // dipanggil saat kolom nama kehilangan fokus, sejak itu pesan error boleh tampil
   setIsFirstNamaProduk() {
@@ -66,7 +66,7 @@ export class CreatePage implements OnInit {
     this.isFirstStock = false;
   }
 
-  // angular memberikan service, router, route, dan account service yang dipakai bersama
+  // angular menyuntikkan service produk, router, route aktif, account service, dan change detector
   constructor(
     private productService: ProductService,
     private router: Router,
@@ -75,7 +75,7 @@ export class CreatePage implements OnInit {
     private cdr: ChangeDetectorRef
   ) {}
 
-  // jalan saat halaman dibuat, memeriksa login dan mengambil daftar kategori untuk pilihan di layar
+  // jalan saat halaman dibuat, memeriksa login dan mengambil daftar kategori dari server untuk pilihan di layar
   ngOnInit() {
     // kalau belum login, arahkan ke halaman login
     // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
@@ -83,15 +83,17 @@ export class CreatePage implements OnInit {
       this.router.navigate(['/login']);
     }
 
+    // ambil seluruh daftar kategori dari server agar dropdown kategori selalu terisi
     this.productService.getAllCategory().subscribe(
       (response) => {
         // console.log(response);
         this.productService.kategori = response as any[];
         // ambil referensi daftar kategori dari service
         this.kategoriList = this.productService.kategori;
-        this.cdr.detectChanges(); // pastikan daftar kategori muncul sebelum menunggu respon server
+        this.cdr.detectChanges(); // perbarui tampilan segera setelah daftar kategori diterima dari server
       },
       (error) => {
+        // catat pesan error di konsol jika gagal mengambil daftar kategori
         console.error(error.error.message);
       }
     );
@@ -128,12 +130,16 @@ export class CreatePage implements OnInit {
       //   this.imageUrl,
       //   this.selectedKategori
       // );
+      // cek apakah pengguna memilih tipe gambar "local" (kamera) dan sudah mengambil foto base64
       const hasLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
+      // jika tipe "local" tetapi belum memotret foto, fallback ke "external" agar server memprosesnya sebagai URL
       const finalImageType = hasLocalPhoto ? 'local' : 'external';
+      // tentukan data gambar yang dikirim: string base64 untuk foto lokal kamera atau imageUrl untuk URL eksternal
       const imageData = hasLocalPhoto ? this.base64 : this.imageUrl;
-      this.isLoading = true; // tampilkan spinner di tombol simpan
+      this.isLoading = true; // nonaktifkan input form dan tampilkan spinner di tombol simpan
       this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
 
+      // kirim produk baru ke server (base64 dikirim lewat field base_64 saat finalImageType "local", selain itu lewat imageUrl)
       this.productService.addProduct(
         this.namaProduk,
         this.deskripsi,
@@ -147,13 +153,14 @@ export class CreatePage implements OnInit {
         (response) => {
           // console.log(response);
           alert('Produk Berhasil Ditambahkan!');
-          // kembali ke halaman daftar produk
+          // perbarui tampilan, arahkan kembali ke halaman daftar produk, lalu matikan indikator loading
           this.cdr.detectChanges();
           this.router.navigate(['/product']);
           this.isLoading = false; // sembunyikan spinner di tombol simpan
           
         },
         (error) => {
+          // tampilkan pesan error dari server di konsol dan matikan indikator loading
           console.error(error.error.message);
           this.isLoading = false;
         }
@@ -177,14 +184,18 @@ export class CreatePage implements OnInit {
     }
   }
 
+  // membuka kamera perangkat melalui Capacitor Camera untuk mengambil foto produk dalam format base64
   async captureImage() {
+    // ambil foto langsung dari kamera dengan kualitas 50% dan hasil berupa string base64
     const image = await Camera.getPhoto({
       quality: 50,
       resultType: CameraResultType.Base64,
       source: CameraSource.Camera,
     });
+    // tambahkan prefix data URI PNG agar bisa langsung dipakai untuk pratinjau gambar dan diunggah ke server
     const base64Image = 'data:image/png;base64,' + image.base64String;
     this.base64 = base64Image;
+    // beri tahu Angular untuk memeriksa ulang tampilan agar pratinjau foto segera tampil
     this.cdr.markForCheck();
   }
 }
