@@ -11,20 +11,26 @@ export class ProductService {
   kategori: any[] = []; // daftar kategori yang diambil dari server, dipakai untuk menampilkan nama kategori di daftar produk dan di form tambah/ubah produk
   product: any[] = []; // daftar produk yang diambil dari server, dipakai untuk menampilkan daftar produk di halaman produk
 
-  getAllCategory(): Observable<any>{
+  getAllCategory(): Observable<any> {
     // mengambil data kategori dari server
-    return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_category.php");
+    return this.http.get(
+      'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_category.php',
+    );
   }
 
-  getAllProduct(): Observable<any>{
-    return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_product.php");
+  getAllProduct(): Observable<any> {
+    return this.http.get(
+      'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_product.php',
+    );
   }
 
-  cekKoneksi(): Observable<any>{
-    return this.http.get("http://70.153.25.84/simobile/cek_koneksi.php").pipe(timeout(5000));
+  cekKoneksi(): Observable<any> {
+    return this.http
+      .get(
+        'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/cek_koneksi.php',
+      )
+      .pipe(timeout(5000));
   }
-
-
 
   // // mengambil id produk terakhir, atau 0 kalau belum ada produk
   // getLastProductId(): number {
@@ -45,28 +51,43 @@ export class ProductService {
     p_purchasePrice: number,
     p_imageUrl: string,
     p_kategori: number,
-    p_urlType: string = 'external'
+    p_urlType: string = 'external',
   ): Observable<any> {
-    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
     const body = new URLSearchParams();
 
     const name = (p_name ?? '').trim();
     const description = (p_description ?? '').trim();
     const image = (p_imageUrl ?? '').trim();
     // Jika pilih 'local' (Camera) tapi tidak ada foto yang diambil, fallback ke 'external' (URL)
-    const urlType = p_urlType === 'local' && image !== '' ? 'local' : 'external';
+    const urlType =
+      p_urlType === 'local' && image !== '' ? 'local' : 'external';
 
     body.set('name', name);
     body.set('description', description);
     body.set('stock', String(p_stock ?? 0));
 
-    if (p_sellingPrice !== null && p_sellingPrice !== undefined && !Number.isNaN(Number(p_sellingPrice))) {
+    if (
+      p_sellingPrice !== null &&
+      p_sellingPrice !== undefined &&
+      !Number.isNaN(Number(p_sellingPrice))
+    ) {
       body.set('sellingPrice', String(p_sellingPrice));
     }
-    if (p_purchasePrice !== null && p_purchasePrice !== undefined && !Number.isNaN(Number(p_purchasePrice))) {
+    if (
+      p_purchasePrice !== null &&
+      p_purchasePrice !== undefined &&
+      !Number.isNaN(Number(p_purchasePrice))
+    ) {
       body.set('purchasePrice', String(p_purchasePrice));
     }
-    if (p_kategori !== null && p_kategori !== undefined && !Number.isNaN(Number(p_kategori))) {
+    if (
+      p_kategori !== null &&
+      p_kategori !== undefined &&
+      !Number.isNaN(Number(p_kategori))
+    ) {
       body.set('kategori', String(p_kategori));
     }
 
@@ -78,7 +99,11 @@ export class ProductService {
       body.set('imageUrl', image);
     }
 
-    return this.http.post('https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/create_product.php', body.toString(), { headers });
+    return this.http.post(
+      'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/create_product.php',
+      body.toString(),
+      { headers },
+    );
   }
 
   // menghitung produk yang belum ditandai terhapus
@@ -111,7 +136,7 @@ export class ProductService {
         return this.product[i];
       }
     }
-    //return this.http.get("http://70.153.25.84/simobile/get_product.php?id="+id);
+    //return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_product.php?id="+id);
 
     // tidak ada produk dengan id ini, jadi pemanggil harus siap menerima null
     return null;
@@ -127,9 +152,8 @@ export class ProductService {
     p_purchasePrice: number,
     p_imageUrl: string,
     p_kategori: number,
-    p_urlType: string = 'external'
-  ): Observable<any> 
-  {
+    p_urlType: string = 'external',
+  ): Observable<any> {
     // cari produk dengan id yang sama
     // for (let i = 0; i < this.product.length; i++) {
     //   if (this.product[i].id == id) {
@@ -146,26 +170,41 @@ export class ProductService {
     //     break;
     //   }
     // }
-    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
     const body = new URLSearchParams();
 
     const name = (p_name ?? '').trim();
     const description = (p_description ?? '').trim();
     const image = (p_imageUrl ?? '').trim();
     // Jika pilih 'local' (Camera) tapi tidak ada foto yang diambil, fallback ke 'external' (URL)
-    const urlType = p_urlType === 'local' && image !== '' ? 'local' : 'external';
+    const urlType =
+      p_urlType === 'local' && image !== '' ? 'local' : 'external';
     body.set('id', id.toString());
     body.set('name', name);
     body.set('description', description);
     body.set('stock', String(p_stock ?? 0));
 
-    if (p_sellingPrice !== null && p_sellingPrice !== undefined && !Number.isNaN(Number(p_sellingPrice))) {
+    if (
+      p_sellingPrice !== null &&
+      p_sellingPrice !== undefined &&
+      !Number.isNaN(Number(p_sellingPrice))
+    ) {
       body.set('sellingPrice', String(p_sellingPrice));
     }
-    if (p_purchasePrice !== null && p_purchasePrice !== undefined && !Number.isNaN(Number(p_purchasePrice))) {
+    if (
+      p_purchasePrice !== null &&
+      p_purchasePrice !== undefined &&
+      !Number.isNaN(Number(p_purchasePrice))
+    ) {
       body.set('purchasePrice', String(p_purchasePrice));
     }
-    if (p_kategori !== null && p_kategori !== undefined && !Number.isNaN(Number(p_kategori))) {
+    if (
+      p_kategori !== null &&
+      p_kategori !== undefined &&
+      !Number.isNaN(Number(p_kategori))
+    ) {
       body.set('kategori', String(p_kategori));
     }
 
@@ -179,7 +218,11 @@ export class ProductService {
 
     console.log(body.toString()); // Debug: log the body to check the data being sent
 
-    return this.http.post('https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/update_product.php', body.toString(), { headers });
+    return this.http.post(
+      'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/update_product.php',
+      body.toString(),
+      { headers },
+    );
   }
 
   // mencari produk yang namanya cocok dengan teks pencarian, tanpa membedakan huruf besar dan kecil
@@ -210,12 +253,18 @@ export class ProductService {
     //   }
     // }
 
-    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const headers = new HttpHeaders({
+      'Content-Type': 'application/x-www-form-urlencoded',
+    });
     const body = new URLSearchParams();
     body.set('id', id.toString());
     const urlEncodedData = body.toString();
 
-    return this.http.post("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/delete_product.php", urlEncodedData, { headers });
+    return this.http.post(
+      'https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/delete_product.php',
+      urlEncodedData,
+      { headers },
+    );
   }
 
   // mengambil nama kategori dari id kategori, atau teks kosong kalau tidak ketemu

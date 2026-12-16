@@ -229,6 +229,7 @@ export class CartPage implements OnInit {
   // the real removal happens in the transaction service
   removeProduk(p_productId: number) {
     let items = this.productService.getProductById(p_productId);
+    this.transactionService.saveCart();
 
     let transaksi = this.transactionService.getTransactionById(this.id);
 
@@ -240,6 +241,7 @@ export class CartPage implements OnInit {
         // only call the service when the product really is in this cart
         if (this.cartProducts[i].id == p_productId) {
           this.transactionService.deleteitems(p_productId);
+          this.transactionService.saveCart();
         }
 
       }

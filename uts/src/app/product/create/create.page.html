@@ -113,8 +113,9 @@
     </ion-item>
   </ion-list>
 
-  <ion-button expand="block" class="ion-margin" size="medium" (click)="createProduct()">
-    <ion-icon name="save-outline"></ion-icon>
-    &nbsp;Simpan
+  <ion-button [disabled]="isLoading" expand="block" class="ion-margin" size="medium" (click)="createProduct()">
+    <ion-icon *ngIf="!isLoading" name="save-outline"></ion-icon>
+    <ion-spinner *ngIf="isLoading"></ion-spinner>
+    <ion-text *ngIf="!isLoading">&nbsp;Simpan</ion-text>
   </ion-button>
 </ion-content>

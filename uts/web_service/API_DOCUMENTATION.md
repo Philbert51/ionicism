@@ -74,7 +74,7 @@ web_service/
 
 1. **Import Skema Database**
    - Jalankan `db/database.sql` di phpMyAdmin / MySQL client.
-   - *(Opsional)* Jalankan `db/seeder.sql` untuk mengisi data contoh (user `admin`, 6 kategori, 14 produk, 15 transaksi).
+   - _(Opsional)_ Jalankan `db/seeder.sql` untuk mengisi data contoh (user `admin`, 6 kategori, 14 produk, 15 transaksi).
 2. **Konfigurasi Koneksi Database**
    - Buka `connection.php` lalu sesuaikan 4 properti kredensial sesuai environment lokal (XAMPP/Laragon) atau hosting:
      ```php
@@ -115,11 +115,11 @@ flowchart LR
 ### Karakteristik Teknis
 
 - **CORS & Preflight (`OPTIONS`)**:
-  Setiap endpoint mengirim header `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: *`, `Access-Control-Allow-Methods`, dan `Content-Type: application/json; charset=UTF-8`. Jika browser mengirim *preflight request* `OPTIONS`, server langsung membalas HTTP `200` dan menghentikan eksekusi sebelum membuka koneksi database.
+  Setiap endpoint mengirim header `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Headers: *`, `Access-Control-Allow-Methods`, dan `Content-Type: application/json; charset=UTF-8`. Jika browser mengirim _preflight request_ `OPTIONS`, server langsung membalas HTTP `200` dan menghentikan eksekusi sebelum membuka koneksi database.
 - **Dukungan Multi-Format Input**:
   Pada endpoint `POST`/`PUT`/`DELETE` (`create_product.php`, `update_product.php`, `delete_product.php`, `add_transaction.php`, `register.php`, `login.php`, `change_password.php`, `change_account.php`, `add_location.php`, `update_location.php`, dan `delete_location.php`), server membaca `$_POST` terlebih dahulu (`application/x-www-form-urlencoded` atau `multipart/form-data` / `FormData`). Jika `$_POST` kosong, server otomatis membaca body mentah dari `php://input` dan mem-parse-nya sebagai JSON (`application/json`). Hal ini membuat API langsung kompatibel dengan `HttpClient.post(url, object)` maupun `HttpClient.post(url, formData)` di Angular/Ionic.
 - **Keamanan SQL Injection**:
-  Semua query dengan parameter menggunakan *Prepared Statement* (`$conn->prepare(...)` + `$stmt->bind_param(...)`), tidak pernah menggabungkan input user secara langsung ke string SQL.
+  Semua query dengan parameter menggunakan _Prepared Statement_ (`$conn->prepare(...)` + `$stmt->bind_param(...)`), tidak pernah menggabungkan input user secara langsung ke string SQL.
 - **Konsep Soft Delete (`is_deleted`)**:
   Penghapusan produk tidak menggunakan `DELETE FROM products`, melainkan mengubah kolom `is_deleted` menjadi `1`. Alasannya, tabel `transaction_products` memiliki constraint `FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT` sehingga riwayat transaksi lama tetap dapat menampilkan nama/detail produk yang sudah dihapus dari katalog aktif.
 - **Manajemen Resource**:
@@ -173,12 +173,12 @@ class Database {
 
 ### Detail Member Class
 
-| Member | Visibilitas | Fungsi |
-| :--- | :--- | :--- |
-| `$servername`, `$username`, `$password`, `$dbname` | `private` | Menyimpan konfigurasi kredensial server MySQL/MariaDB. |
-| `$conn` | `private` | Menyimpan instance objek `mysqli` yang sedang aktif. |
-| `connect()` | `public` | Mengaktifkan mode exception (`MYSQLI_REPORT_ERROR \| MYSQLI_REPORT_STRICT`), membuat objek `mysqli`, mengatur charset `utf8mb4`, lalu mengembalikan objek `$conn`. Jika gagal, mengirim HTTP `500` beserta JSON error dan menghentikan script. |
-| `close()` | `public` | Menutup koneksi `$conn` jika masih terbuka dan mereset properti menjadi `null`. |
+| Member                                             | Visibilitas | Fungsi                                                                                                                                                                                                                                         |
+| :------------------------------------------------- | :---------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `$servername`, `$username`, `$password`, `$dbname` | `private`   | Menyimpan konfigurasi kredensial server MySQL/MariaDB.                                                                                                                                                                                         |
+| `$conn`                                            | `private`   | Menyimpan instance objek `mysqli` yang sedang aktif.                                                                                                                                                                                           |
+| `connect()`                                        | `public`    | Mengaktifkan mode exception (`MYSQLI_REPORT_ERROR \| MYSQLI_REPORT_STRICT`), membuat objek `mysqli`, mengatur charset `utf8mb4`, lalu mengembalikan objek `$conn`. Jika gagal, mengirim HTTP `500` beserta JSON error dan menghentikan script. |
+| `close()`                                          | `public`    | Menutup koneksi `$conn` jika masih terbuka dan mereset properti menjadi `null`.                                                                                                                                                                |
 
 ### Cara Menggunakan di Endpoint PHP Lain
 
@@ -202,10 +202,10 @@ try {
 
 File `image_helper.php` menyediakan class `ImagePathResolver` untuk menyeragamkan penyimpanan gambar lokal berbasis `base_64` dan pemetaan URL gambar **profil** maupun **produk**:
 
-| Tipe (`$type`) | Path Fisik di Server | Format Tersimpan di Database | Hasil `resolveUrl()` (`url_type = 'local'`) |
-| :--- | :--- | :--- | :--- |
-| `profile` | `<__DIR__>/assets/profile/{id}.jpg` | `simobile/assets/profile/{id}.jpg` | `http(s)://<HOST>/simobile/assets/profile/{id}.jpg` |
-| `product` | `<__DIR__>/assets/product/{id}.jpg` | `simobile/assets/product/{id}.jpg` | `http(s)://<HOST>/simobile/assets/product/{id}.jpg` |
+| Tipe (`$type`) | Path Fisik di Server                | Format Tersimpan di Database       | Hasil `resolveUrl()` (`url_type = 'local'`)         |
+| :------------- | :---------------------------------- | :--------------------------------- | :-------------------------------------------------- |
+| `profile`      | `<__DIR__>/assets/profile/{id}.jpg` | `simobile/assets/profile/{id}.jpg` | `http(s)://<HOST>/simobile/assets/profile/{id}.jpg` |
+| `product`      | `<__DIR__>/assets/product/{id}.jpg` | `simobile/assets/product/{id}.jpg` | `http(s)://<HOST>/simobile/assets/product/{id}.jpg` |
 
 #### Method Utama `ImagePathResolver`
 
@@ -217,7 +217,7 @@ File `image_helper.php` menyediakan class `ImagePathResolver` untuk menyeragamka
 - `resolveProfileUrl(?string $storedPath, string $urlType, ?int $userId)` & `resolveProductUrl(?string $storedPath, string $urlType, ?int $productId)`:
   - Dipakai langsung pada field output asli (`profile_picture` untuk user dan `imageUrl` untuk produk) tanpa menambah properti baru di JSON response.
   - Jika `url_type = 'external'` -> mengembalikan URL apa adanya.
-  - Jika `url_type = 'local'` -> mengubah path DB (`simobile/assets/...`) menjadi full URL lengkap dengan *cache busting* otomatis (`http(s)://<HOST>/simobile/assets/...?v=<filemtime>`) secara otomatis di `login.php`, `register.php`, `change_account.php`, `get_profile.php`, `get_product.php`, `create_product.php`, `update_product.php`, `get_transaction.php`, dan `get_dashboard.php`, sehingga saat file dengan nama sama (mis. `2.jpg`) ditimpa, browser/Ionic langsung memuat gambar terbaru.
+  - Jika `url_type = 'local'` -> mengubah path DB (`simobile/assets/...`) menjadi full URL lengkap dengan _cache busting_ otomatis (`http(s)://<HOST>/simobile/assets/...?v=<filemtime>`) secara otomatis di `login.php`, `register.php`, `change_account.php`, `get_profile.php`, `get_product.php`, `create_product.php`, `update_product.php`, `get_transaction.php`, dan `get_dashboard.php`, sehingga saat file dengan nama sama (mis. `2.jpg`) ditimpa, browser/Ionic langsung memuat gambar terbaru.
 - `normalizeToDbPath(?string $inputPath, string $urlType)`: memastikan saat frontend mengirim ulang full URL (termasuk query `?v=...`) untuk `url_type = 'local'`, kolom database tetap tersimpan bersih dalam format `simobile/assets/...`.
 
 > **Catatan Deploy Ubuntu/Nginx**: Pastikan folder `assets/profile` dan `assets/product` dimiliki user `www-data` (`chown -R www-data:www-data /var/www/simobile`) agar PHP-FPM bisa menulis file `.jpg`, serta pastikan blok `location ^~ /simobile/assets/` di Nginx melayani file statis dan memblokir eksekusi `.php`.
@@ -228,86 +228,86 @@ File `image_helper.php` menyediakan class `ImagePathResolver` untuk menyeragamka
 
 Endpoint autentikasi beroperasi pada tabel `users`:
 
-| Kolom (`users`) | Tipe SQL | Nullable | Default | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | `INT AUTO_INCREMENT` | Tidak | — | Primary Key |
-| `username` | `VARCHAR(100)` | Tidak | — | Username unik (`UNIQUE`) |
-| `password` | `VARCHAR(255)` | Tidak | — | Hash password (`password_hash()` PHP), tidak pernah dikembalikan di response API |
-| `profile_picture` | `TEXT` | Ya | `NULL` | Path file lokal atau URL foto profil eksternal |
-| `url_type` | `ENUM('local','external')` | Tidak | `'external'` | Sumber foto profil (`local` atau `external`) |
+| Kolom (`users`)   | Tipe SQL                   | Nullable | Default      | Keterangan                                                                       |
+| :---------------- | :------------------------- | :------- | :----------- | :------------------------------------------------------------------------------- |
+| `id`              | `INT AUTO_INCREMENT`       | Tidak    | —            | Primary Key                                                                      |
+| `username`        | `VARCHAR(100)`             | Tidak    | —            | Username unik (`UNIQUE`)                                                         |
+| `password`        | `VARCHAR(255)`             | Tidak    | —            | Hash password (`password_hash()` PHP), tidak pernah dikembalikan di response API |
+| `profile_picture` | `TEXT`                     | Ya       | `NULL`       | Path file lokal atau URL foto profil eksternal                                   |
+| `url_type`        | `ENUM('local','external')` | Tidak    | `'external'` | Sumber foto profil (`local` atau `external`)                                     |
 
-Endpoint produk beroperasi pada tabel `products` yang berelasi *Many-to-One* dengan `categories`:
+Endpoint produk beroperasi pada tabel `products` yang berelasi _Many-to-One_ dengan `categories`:
 
-| Kolom (`products`) | Tipe SQL | Nullable | Default | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | `INT AUTO_INCREMENT` | Tidak | — | Primary Key |
-| `name` | `VARCHAR(255)` | Tidak | — | Nama produk |
-| `description` | `TEXT` | Ya | `NULL` | Deskripsi produk |
-| `stock` | `INT` | Tidak | `0` | Jumlah stok tersedia |
-| `sellingPrice` | `INT` | Tidak | — | Harga jual (Rupiah) |
-| `purchasePrice` | `INT` | Tidak | — | Harga beli/modal (Rupiah) |
-| `imageUrl` | `TEXT` | Ya | `NULL` | Path file lokal atau URL gambar eksternal |
-| `urlType` | `ENUM('local','external')` | Tidak | `'external'` | Sumber gambar (`local` atau `external`) |
-| `kategori` | `INT` | Tidak | — | Foreign Key ke `categories(id)` |
-| `isDeleted` | `TINYINT(1)` | Tidak | `0` | Status soft delete (`0` = aktif, `1` = terhapus) |
+| Kolom (`products`) | Tipe SQL                   | Nullable | Default      | Keterangan                                       |
+| :----------------- | :------------------------- | :------- | :----------- | :----------------------------------------------- |
+| `id`               | `INT AUTO_INCREMENT`       | Tidak    | —            | Primary Key                                      |
+| `name`             | `VARCHAR(255)`             | Tidak    | —            | Nama produk                                      |
+| `description`      | `TEXT`                     | Ya       | `NULL`       | Deskripsi produk                                 |
+| `stock`            | `INT`                      | Tidak    | `0`          | Jumlah stok tersedia                             |
+| `sellingPrice`     | `INT`                      | Tidak    | —            | Harga jual (Rupiah)                              |
+| `purchasePrice`    | `INT`                      | Tidak    | —            | Harga beli/modal (Rupiah)                        |
+| `imageUrl`         | `TEXT`                     | Ya       | `NULL`       | Path file lokal atau URL gambar eksternal        |
+| `urlType`          | `ENUM('local','external')` | Tidak    | `'external'` | Sumber gambar (`local` atau `external`)          |
+| `kategori`         | `INT`                      | Tidak    | —            | Foreign Key ke `categories(id)`                  |
+| `isDeleted`        | `TINYINT(1)`               | Tidak    | `0`          | Status soft delete (`0` = aktif, `1` = terhapus) |
 
 > **Catatan Foreign Key**: `kategori` wajib merujuk ke `id` yang valid di tabel `categories` (pada seed data: `1` = Makanan, `2` = Minuman, `3` = Elektronik, `4` = Perabotan, `5` = Alat Tulis, `6` = Obat-obatan).
 
 Endpoint transaksi beroperasi pada tabel `transactions` dan tabel pivot `transaction_products`:
 
-| Kolom (`transactions`) | Tipe SQL | Nullable | Default | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | `INT AUTO_INCREMENT` | Tidak | — | Primary Key |
-| `user_id` | `INT` | Tidak | — | Foreign Key ke `users(id)` |
-| `tanggal` | `DATETIME` | Tidak | `CURRENT_TIMESTAMP` | Waktu transaksi dibuat |
-| `total_transaksi` | `BIGINT` | Tidak | `0` | Total seluruh subtotal item dalam transaksi |
-| `is_completed` | `TINYINT` | Tidak | `0` | Status transaksi (`0` = belum selesai/keranjang, `1` = selesai) |
+| Kolom (`transactions`) | Tipe SQL             | Nullable | Default             | Keterangan                                                      |
+| :--------------------- | :------------------- | :------- | :------------------ | :-------------------------------------------------------------- |
+| `id`                   | `INT AUTO_INCREMENT` | Tidak    | —                   | Primary Key                                                     |
+| `user_id`              | `INT`                | Tidak    | —                   | Foreign Key ke `users(id)`                                      |
+| `tanggal`              | `DATETIME`           | Tidak    | `CURRENT_TIMESTAMP` | Waktu transaksi dibuat                                          |
+| `total_transaksi`      | `BIGINT`             | Tidak    | `0`                 | Total seluruh subtotal item dalam transaksi                     |
+| `is_completed`         | `TINYINT`            | Tidak    | `0`                 | Status transaksi (`0` = belum selesai/keranjang, `1` = selesai) |
 
-| Kolom (`transaction_products`) | Tipe SQL | Nullable | Default | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `transaction_id` | `INT` | Tidak | — | Composite PK, Foreign Key ke `transactions(id)` (`ON DELETE CASCADE`) |
-| `product_id` | `INT` | Tidak | — | Composite PK, Foreign Key ke `products(id)` (`ON DELETE RESTRICT`) |
-| `purchase_price` | `INT` | Tidak | — | Snapshot harga beli produk saat transaksi terjadi |
-| `selling_price` | `INT` | Tidak | — | Snapshot harga jual produk saat transaksi terjadi |
-| `quantity` | `INT` | Tidak | — | Jumlah barang yang dibeli |
-| `subtotal` | `BIGINT` | Tidak | — | Hasil `selling_price * quantity` |
+| Kolom (`transaction_products`) | Tipe SQL | Nullable | Default | Keterangan                                                            |
+| :----------------------------- | :------- | :------- | :------ | :-------------------------------------------------------------------- |
+| `transaction_id`               | `INT`    | Tidak    | —       | Composite PK, Foreign Key ke `transactions(id)` (`ON DELETE CASCADE`) |
+| `product_id`                   | `INT`    | Tidak    | —       | Composite PK, Foreign Key ke `products(id)` (`ON DELETE RESTRICT`)    |
+| `purchase_price`               | `INT`    | Tidak    | —       | Snapshot harga beli produk saat transaksi terjadi                     |
+| `selling_price`                | `INT`    | Tidak    | —       | Snapshot harga jual produk saat transaksi terjadi                     |
+| `quantity`                     | `INT`    | Tidak    | —       | Jumlah barang yang dibeli                                             |
+| `subtotal`                     | `BIGINT` | Tidak    | —       | Hasil `selling_price * quantity`                                      |
 
 Endpoint lokasi beroperasi pada tabel `location`:
 
-| Kolom (`location`) | Tipe SQL | Nullable | Default | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | `INT AUTO_INCREMENT` | Tidak | — | Primary Key |
-| `name` | `VARCHAR(255)` | Tidak | — | Nama lokasi / cabang toko |
-| `address` | `TEXT` | Tidak | — | Alamat lengkap lokasi |
-| `latitude` | `DECIMAL(10, 8)` | Tidak | — | Koordinat lintang (`-90` s.d. `90`) |
-| `longitude` | `DECIMAL(11, 8)` | Tidak | — | Koordinat bujur (`-180` s.d. `180`) |
-| `open_time` | `TIME` | Tidak | — | Jam buka (`HH:MM:SS`) |
-| `close_time` | `TIME` | Tidak | — | Jam tutup (`HH:MM:SS`) |
+| Kolom (`location`) | Tipe SQL             | Nullable | Default | Keterangan                          |
+| :----------------- | :------------------- | :------- | :------ | :---------------------------------- |
+| `id`               | `INT AUTO_INCREMENT` | Tidak    | —       | Primary Key                         |
+| `name`             | `VARCHAR(255)`       | Tidak    | —       | Nama lokasi / cabang toko           |
+| `address`          | `TEXT`               | Tidak    | —       | Alamat lengkap lokasi               |
+| `latitude`         | `DECIMAL(10, 8)`     | Tidak    | —       | Koordinat lintang (`-90` s.d. `90`) |
+| `longitude`        | `DECIMAL(11, 8)`     | Tidak    | —       | Koordinat bujur (`-180` s.d. `180`) |
+| `open_time`        | `TIME`               | Tidak    | —       | Jam buka (`HH:MM:SS`)               |
+| `close_time`       | `TIME`               | Tidak    | —       | Jam tutup (`HH:MM:SS`)              |
 
 ---
 
 ## 5. Ringkasan Endpoint
 
-| Endpoint | HTTP Method | Fungsi | Format Response Sukses |
-| :--- | :--- | :--- | :--- |
-| `/get_product.php` | `GET` | Mengambil daftar produk / filter / detail by ID | JSON Array `[ { ... }, ... ]` |
-| `/create_product.php` | `POST` | Menambahkan produk baru | JSON Object `{ "result": "success", "message": "...", "id": 15 }` |
-| `/update_product.php` | `POST`, `PUT` | Memperbarui data produk aktif | JSON Object `{ "result": "success", "message": "..." }` |
-| `/delete_product.php` | `POST`, `DELETE` | Menghapus produk secara *soft delete* | JSON Object `{ "result": "success", "message": "..." }` |
-| `/add_transaction.php` | `POST` | Membuat transaksi baru, menyimpan detail item, dan mengurangi stok | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
-| `/get_transaction.php` | `GET` | Mengambil riwayat transaksi lengkap dengan item & profit (semua / filter / by ID) | JSON Array `[ { ... "items": [ ... ] }, ... ]` |
-| `/register.php` | `POST` | Mendaftarkan akun user baru dengan password ter-hash (`bcrypt`) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
-| `/login.php` | `POST` | Memverifikasi kredensial login user (`password_verify`) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
-| `/get_dashboard.php` | `GET` | Mengambil ringkasan penjualan hari ini, produk terlaris, dan jumlah produk aktif | JSON Object `{ "todaysRevenue": ..., "todaysProfit": ..., ... }` |
-| `/get_location.php` | `GET` | Mengambil daftar lokasi toko (semua / filter pencarian / by ID) | JSON Array `[ { "id": ..., "name": ..., ... }, ... ]` |
-| `/add_location.php` | `POST` | Menambahkan lokasi toko baru | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
-| `/update_location.php` | `POST`, `PUT` | Memperbarui data lokasi toko berdasarkan `id` | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
-| `/delete_location.php` | `POST`, `DELETE` | Menghapus data lokasi toko berdasarkan `id` | JSON Object `{ "result": "success", "message": "..." }` |
-| `/change_password.php` | `POST`, `PUT` | Mengubah password user setelah verifikasi password lama | JSON Object `{ "result": "success", "message": "..." }` |
-| `/change_account.php` | `POST`, `PUT` | Memperbarui profil akun (`username`, `profile_picture`, `url_type`; mendukung *partial update*) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
-| `/get_profile.php` | `GET` | Mengambil data profil user terbaru berdasarkan `user_id`/`id` atau `username` | JSON Object `{ "result": "success", "data": { ... } }` |
-| `/get_category.php` | `GET` | Mengambil daftar kategori produk (semua / filter pencarian / by ID) | JSON Array `[ { "id": 1, "name": "Makanan" }, ... ]` |
-| `/cek_koneksi.php` | `GET`, `POST` | Mengecek ketersediaan koneksi ke server PHP & MySQL (health check) | JSON Object `{ "result": "success", "message": "Berhasil" }` |
+| Endpoint               | HTTP Method      | Fungsi                                                                                          | Format Response Sukses                                                   |
+| :--------------------- | :--------------- | :---------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| `/get_product.php`     | `GET`            | Mengambil daftar produk / filter / detail by ID                                                 | JSON Array `[ { ... }, ... ]`                                            |
+| `/create_product.php`  | `POST`           | Menambahkan produk baru                                                                         | JSON Object `{ "result": "success", "message": "...", "id": 15 }`        |
+| `/update_product.php`  | `POST`, `PUT`    | Memperbarui data produk aktif                                                                   | JSON Object `{ "result": "success", "message": "..." }`                  |
+| `/delete_product.php`  | `POST`, `DELETE` | Menghapus produk secara _soft delete_                                                           | JSON Object `{ "result": "success", "message": "..." }`                  |
+| `/add_transaction.php` | `POST`           | Membuat transaksi baru, menyimpan detail item, dan mengurangi stok                              | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
+| `/get_transaction.php` | `GET`            | Mengambil riwayat transaksi lengkap dengan item & profit (semua / filter / by ID)               | JSON Array `[ { ... "items": [ ... ] }, ... ]`                           |
+| `/register.php`        | `POST`           | Mendaftarkan akun user baru dengan password ter-hash (`bcrypt`)                                 | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
+| `/login.php`           | `POST`           | Memverifikasi kredensial login user (`password_verify`)                                         | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
+| `/get_dashboard.php`   | `GET`            | Mengambil ringkasan penjualan hari ini, produk terlaris, dan jumlah produk aktif                | JSON Object `{ "todaysRevenue": ..., "todaysProfit": ..., ... }`         |
+| `/get_location.php`    | `GET`            | Mengambil daftar lokasi toko (semua / filter pencarian / by ID)                                 | JSON Array `[ { "id": ..., "name": ..., ... }, ... ]`                    |
+| `/add_location.php`    | `POST`           | Menambahkan lokasi toko baru                                                                    | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
+| `/update_location.php` | `POST`, `PUT`    | Memperbarui data lokasi toko berdasarkan `id`                                                   | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
+| `/delete_location.php` | `POST`, `DELETE` | Menghapus data lokasi toko berdasarkan `id`                                                     | JSON Object `{ "result": "success", "message": "..." }`                  |
+| `/change_password.php` | `POST`, `PUT`    | Mengubah password user setelah verifikasi password lama                                         | JSON Object `{ "result": "success", "message": "..." }`                  |
+| `/change_account.php`  | `POST`, `PUT`    | Memperbarui profil akun (`username`, `profile_picture`, `url_type`; mendukung _partial update_) | JSON Object `{ "result": "success", "message": "...", "data": { ... } }` |
+| `/get_profile.php`     | `GET`            | Mengambil data profil user terbaru berdasarkan `user_id`/`id` atau `username`                   | JSON Object `{ "result": "success", "data": { ... } }`                   |
+| `/get_category.php`    | `GET`            | Mengambil daftar kategori produk (semua / filter pencarian / by ID)                             | JSON Array `[ { "id": 1, "name": "Makanan" }, ... ]`                     |
+| `/cek_koneksi.php`     | `GET`, `POST`    | Mengecek ketersediaan koneksi ke server PHP & MySQL (health check)                              | JSON Object `{ "result": "success", "message": "Berhasil" }`             |
 
 ---
 
@@ -345,12 +345,12 @@ Mengambil data produk dari tabel `products` yang di-`INNER JOIN` dengan tabel `c
 
 #### Parameter yang Diterima (Query String)
 
-| Parameter | Lokasi | Tipe | Wajib | Default | Keterangan |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `id` | Query (`$_GET`) | `int` | Tidak | — | Ambil produk berdasarkan ID spesifik (termasuk jika `isDeleted = 1`). |
-| `kategori` *(atau `category_id`)* | Query (`$_GET`) | `int` | Tidak | — | Filter produk berdasarkan ID kategori. |
-| `search` | Query (`$_GET`) | `string` | Tidak | — | Pencarian parsial nama produk (`LIKE %search%`, case-insensitive pada `utf8mb4_unicode_ci`). |
-| `include_deleted` | Query (`$_GET`) | `0` \| `1` | Tidak | `0` | Jika `1`, ikut menampilkan produk yang sudah di-soft-delete (`isDeleted = 1`). Diabaikan jika `id` dikirim. |
+| Parameter                         | Lokasi          | Tipe       | Wajib | Default | Keterangan                                                                                                  |
+| :-------------------------------- | :-------------- | :--------- | :---- | :------ | :---------------------------------------------------------------------------------------------------------- |
+| `id`                              | Query (`$_GET`) | `int`      | Tidak | —       | Ambil produk berdasarkan ID spesifik (termasuk jika `isDeleted = 1`).                                       |
+| `kategori` _(atau `category_id`)_ | Query (`$_GET`) | `int`      | Tidak | —       | Filter produk berdasarkan ID kategori.                                                                      |
+| `search`                          | Query (`$_GET`) | `string`   | Tidak | —       | Pencarian parsial nama produk (`LIKE %search%`, case-insensitive pada `utf8mb4_unicode_ci`).                |
+| `include_deleted`                 | Query (`$_GET`) | `0` \| `1` | Tidak | `0`     | Jika `1`, ikut menampilkan produk yang sudah di-soft-delete (`isDeleted = 1`). Diabaikan jika `id` dikirim. |
 
 #### Contoh Penggunaan
 
@@ -374,16 +374,18 @@ curl -X GET "http://localhost/web_service/get_product.php?include_deleted=1"
 
 ```typescript
 // Ambil semua produk aktif
-this.http.get<any[]>(`${this.baseUrl}/get_product.php`).subscribe(products => {
+this.http.get<any[]>(`${this.baseUrl}/get_product.php`).subscribe((products) => {
   console.log(products);
 });
 
 // Cari produk dengan query params
-this.http.get<any[]>(`${this.baseUrl}/get_product.php`, {
-  params: { category_id: '1', search: 'indomie' }
-}).subscribe(products => {
-  console.log(products);
-});
+this.http
+  .get<any[]>(`${this.baseUrl}/get_product.php`, {
+    params: { category_id: "1", search: "indomie" },
+  })
+  .subscribe((products) => {
+    console.log(products);
+  });
 ```
 
 #### Output yang Dihasilkan
@@ -412,19 +414,19 @@ this.http.get<any[]>(`${this.baseUrl}/get_product.php`, {
 
 **Penjelasan Field Output:**
 
-| Field | Tipe JSON | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `number` | ID unik produk |
-| `name` | `string` | Nama produk |
-| `description` | `string \| null` | Deskripsi produk |
-| `stock` | `number` | Jumlah stok saat ini |
-| `sellingPrice` | `number` | Harga jual |
-| `purchasePrice` | `number` | Harga beli |
-| `imageUrl` | `string \| null` | URL gambar (otomatis di-resolve ke full URL saat `urlType = 'local'`) |
-| `urlType` | `"local" \| "external"` | Tipe sumber gambar |
-| `kategori` | `number` | ID kategori produk |
-| `category_name` | `string` | Nama kategori hasil `JOIN` dari tabel `categories` |
-| `isDeleted` | `boolean` | `false` = aktif, `true` = terhapus (soft delete) |
+| Field           | Tipe JSON               | Keterangan                                                            |
+| :-------------- | :---------------------- | :-------------------------------------------------------------------- |
+| `id`            | `number`                | ID unik produk                                                        |
+| `name`          | `string`                | Nama produk                                                           |
+| `description`   | `string \| null`        | Deskripsi produk                                                      |
+| `stock`         | `number`                | Jumlah stok saat ini                                                  |
+| `sellingPrice`  | `number`                | Harga jual                                                            |
+| `purchasePrice` | `number`                | Harga beli                                                            |
+| `imageUrl`      | `string \| null`        | URL gambar (otomatis di-resolve ke full URL saat `urlType = 'local'`) |
+| `urlType`       | `"local" \| "external"` | Tipe sumber gambar                                                    |
+| `kategori`      | `number`                | ID kategori produk                                                    |
+| `category_name` | `string`                | Nama kategori hasil `JOIN` dari tabel `categories`                    |
+| `isDeleted`     | `boolean`               | `false` = aktif, `true` = terhapus (soft delete)                      |
 
 **Error Server / SQL — HTTP `500 Internal Server Error`:**
 
@@ -450,8 +452,8 @@ Menambahkan satu baris produk baru ke tabel `products` dengan nilai default `is_
 1. Membaca payload dari `$_POST`; jika kosong, fallback membaca JSON dari `php://input`.
 2. Mengambil, membersihkan (`trim`), dan mengonversi tipe tiap field (`int` untuk angka).
 3. Memvalidasi:
-   - Field wajib: `name` (tidak boleh kosong), `sellingPrice`, `purchasePrice`, dan `kategori` *(juga menerima alias lama `selling_price`, `purchase_price`, `category_id`)*.
-   - Nilai `urlType` *(atau `url_type`)* harus `'local'` atau `'external'` (validasi ketat `in_array(..., true)`).
+   - Field wajib: `name` (tidak boleh kosong), `sellingPrice`, `purchasePrice`, dan `kategori` _(juga menerima alias lama `selling_price`, `purchase_price`, `category_id`)_.
+   - Nilai `urlType` _(atau `url_type`)_ harus `'local'` atau `'external'` (validasi ketat `in_array(..., true)`).
    - Jika gagal validasi -> langsung mengembalikan HTTP `400`.
 4. Membuka koneksi DB lalu menjalankan prepared statement:
    ```sql
@@ -464,17 +466,17 @@ Menambahkan satu baris produk baru ke tabel `products` dengan nilai default `is_
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Default | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `name` | Body | `string` | **Ya** | — | Tidak boleh string kosong setelah `trim`. |
-| `description` | Body | `string` | Tidak | `""` | Deskripsi produk. |
-| `stock` | Body | `int` | Tidak | `0` | Jumlah stok awal produk. |
-| `sellingPrice` *(alias `selling_price`)* | Body | `int` | **Ya** | — | Harga jual produk (angka bulat). |
-| `purchasePrice` *(alias `purchase_price`)* | Body | `int` | **Ya** | — | Harga beli/modal produk (angka bulat). |
-| `imageUrl` *(alias `image_url`)* | Body | `string` | Tidak | `""` | URL gambar eksternal (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
-| `urlType` *(alias `url_type`)* | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
-| `base_64` | Body | `string` | Tidak | — | Opsional. Gambar base64 (dengan/tanpa prefix `data:image/...;base64,`, maks. 5 MB) yang otomatis disimpan ke `simobile/assets/product/{id}.jpg`. |
-| `kategori` *(alias `category_id`)* | Body | `int` | **Ya** | — | Harus merupakan `id` yang ada di tabel `categories`. |
+| Parameter                                  | Lokasi | Tipe     | Wajib  | Default      | Validasi / Keterangan                                                                                                                            |
+| :----------------------------------------- | :----- | :------- | :----- | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                     | Body   | `string` | **Ya** | —            | Tidak boleh string kosong setelah `trim`.                                                                                                        |
+| `description`                              | Body   | `string` | Tidak  | `""`         | Deskripsi produk.                                                                                                                                |
+| `stock`                                    | Body   | `int`    | Tidak  | `0`          | Jumlah stok awal produk.                                                                                                                         |
+| `sellingPrice` _(alias `selling_price`)_   | Body   | `int`    | **Ya** | —            | Harga jual produk (angka bulat).                                                                                                                 |
+| `purchasePrice` _(alias `purchase_price`)_ | Body   | `int`    | **Ya** | —            | Harga beli/modal produk (angka bulat).                                                                                                           |
+| `imageUrl` _(alias `image_url`)_           | Body   | `string` | Tidak  | `""`         | URL gambar eksternal (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim).                                                 |
+| `urlType` _(alias `url_type`)_             | Body   | `string` | Tidak  | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim).                                                  |
+| `base_64`                                  | Body   | `string` | Tidak  | —            | Opsional. Gambar base64 (dengan/tanpa prefix `data:image/...;base64,`, maks. 5 MB) yang otomatis disimpan ke `simobile/assets/product/{id}.jpg`. |
+| `kategori` _(alias `category_id`)_         | Body   | `int`    | **Ya** | —            | Harus merupakan `id` yang ada di tabel `categories`.                                                                                             |
 
 #### Contoh Penggunaan
 
@@ -513,19 +515,19 @@ curl -X POST "http://localhost/web_service/create_product.php" \
 
 ```typescript
 const payload = {
-  name: 'Chitato Sapi Panggang',
-  description: 'Keripik kentang rasa sapi panggang 68g.',
+  name: "Chitato Sapi Panggang",
+  description: "Keripik kentang rasa sapi panggang 68g.",
   stock: 25,
   selling_price: 11000,
   purchase_price: 8500,
-  image_url: 'https://example.com/chitato.jpg',
-  url_type: 'external',
-  category_id: 1
+  image_url: "https://example.com/chitato.jpg",
+  url_type: "external",
+  category_id: 1,
 };
 
-this.http.post<any>(`${this.baseUrl}/create_product.php`, payload).subscribe(res => {
-  if (res.result === 'success') {
-    console.log('Produk tersimpan dengan ID:', res.id);
+this.http.post<any>(`${this.baseUrl}/create_product.php`, payload).subscribe((res) => {
+  if (res.result === "success") {
+    console.log("Produk tersimpan dengan ID:", res.id);
   }
 });
 ```
@@ -575,18 +577,19 @@ this.http.post<any>(`${this.baseUrl}/create_product.php`, payload).subscribe(res
 
 Memperbarui seluruh field utama dari produk yang masih aktif (`is_deleted = 0`) berdasarkan `id`.
 
-- **URL**: `POST {BASE_URL}/update_product.php` *(juga mendukung `PUT` dengan JSON body)*
+- **URL**: `POST {BASE_URL}/update_product.php` _(juga mendukung `PUT` dengan JSON body)_
 - **Content-Type Request**: `application/json`, `application/x-www-form-urlencoded`, atau `multipart/form-data`
 - **Content-Type Response**: `application/json; charset=UTF-8`
 
 #### Cara Kerja Kode
 
 1. Membaca payload dari `$_POST` dengan fallback JSON dari `php://input`.
-2. Memvalidasi field wajib (`id`, `name`, `stock`, `sellingPrice`, `purchasePrice`, `kategori`) serta nilai `urlType` (`'local'` / `'external'`). *(Tetap mendukung alias lama `selling_price`, `purchase_price`, `image_url`, `url_type`, `category_id`.)* Jika gagal -> HTTP `400`.
+2. Memvalidasi field wajib (`id`, `name`, `stock`, `sellingPrice`, `purchasePrice`, `kategori`) serta nilai `urlType` (`'local'` / `'external'`). _(Tetap mendukung alias lama `selling_price`, `purchase_price`, `image_url`, `url_type`, `category_id`.)_ Jika gagal -> HTTP `400`.
 3. Mengecek keberadaan produk aktif terlebih dahulu:
    ```sql
    SELECT id FROM products WHERE id = ? AND isDeleted = 0
    ```
+
    - Jika tidak ditemukan (ID tidak ada atau produk sudah di-soft-delete) -> mengembalikan HTTP `404`.
    - Pengecekan ini sengaja dilakukan terpisah dari `$stmt->affected_rows` agar saat pengguna menyimpan form tanpa mengubah nilai apa pun, API tetap mengembalikan `result: "success"` dan tidak salah melapor error.
 4. Menjalankan prepared statement update:
@@ -601,18 +604,18 @@ Memperbarui seluruh field utama dari produk yang masih aktif (`is_deleted = 0`) 
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Default | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `id` | Body | `int` | **Ya** | — | ID produk aktif yang akan diperbarui. |
-| `name` | Body | `string` | **Ya** | — | Nama produk baru (tidak boleh kosong). |
-| `description` | Body | `string` | Tidak | `""` | Deskripsi produk baru. |
-| `stock` | Body | `int` | **Ya** | — | Jumlah stok baru. |
-| `sellingPrice` *(alias `selling_price`)* | Body | `int` | **Ya** | — | Harga jual baru. |
-| `purchasePrice` *(alias `purchase_price`)* | Body | `int` | **Ya** | — | Harga beli baru. |
-| `imageUrl` *(alias `image_url`)* | Body | `string` | Tidak | `""` | URL gambar baru (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim). |
-| `urlType` *(alias `url_type`)* | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
-| `base_64` | Body | `string` | Tidak | — | Opsional. Gambar base64 (maks. 5 MB) yang disimpan ke `simobile/assets/product/{id}.jpg`. |
-| `kategori` *(alias `category_id`)* | Body | `int` | **Ya** | — | ID kategori valid dari tabel `categories`. |
+| Parameter                                  | Lokasi | Tipe     | Wajib  | Default      | Validasi / Keterangan                                                                           |
+| :----------------------------------------- | :----- | :------- | :----- | :----------- | :---------------------------------------------------------------------------------------------- |
+| `id`                                       | Body   | `int`    | **Ya** | —            | ID produk aktif yang akan diperbarui.                                                           |
+| `name`                                     | Body   | `string` | **Ya** | —            | Nama produk baru (tidak boleh kosong).                                                          |
+| `description`                              | Body   | `string` | Tidak  | `""`         | Deskripsi produk baru.                                                                          |
+| `stock`                                    | Body   | `int`    | **Ya** | —            | Jumlah stok baru.                                                                               |
+| `sellingPrice` _(alias `selling_price`)_   | Body   | `int`    | **Ya** | —            | Harga jual baru.                                                                                |
+| `purchasePrice` _(alias `purchase_price`)_ | Body   | `int`    | **Ya** | —            | Harga beli baru.                                                                                |
+| `imageUrl` _(alias `image_url`)_           | Body   | `string` | Tidak  | `""`         | URL gambar baru (otomatis diisi `simobile/assets/product/{id}.jpg` jika `base_64` dikirim).     |
+| `urlType` _(alias `url_type`)_             | Body   | `string` | Tidak  | `"external"` | Hanya menerima `"local"` atau `"external"` (otomatis menjadi `"local"` jika `base_64` dikirim). |
+| `base_64`                                  | Body   | `string` | Tidak  | —            | Opsional. Gambar base64 (maks. 5 MB) yang disimpan ke `simobile/assets/product/{id}.jpg`.       |
+| `kategori` _(alias `category_id`)_         | Body   | `int`    | **Ya** | —            | ID kategori valid dari tabel `categories`.                                                      |
 
 #### Contoh Penggunaan
 
@@ -639,18 +642,18 @@ curl -X POST "http://localhost/web_service/update_product.php" \
 ```typescript
 const payload = {
   id: 1,
-  name: 'Indomie Mie Goreng Jumbo',
-  description: 'Mie instan goreng porsi jumbo.',
+  name: "Indomie Mie Goreng Jumbo",
+  description: "Mie instan goreng porsi jumbo.",
   stock: 40,
   selling_price: 4500,
   purchase_price: 3600,
-  image_url: 'assets/images/indomie-jumbo.jpg',
-  url_type: 'local',
-  category_id: 1
+  image_url: "assets/images/indomie-jumbo.jpg",
+  url_type: "local",
+  category_id: 1,
 };
 
-this.http.post<any>(`${this.baseUrl}/update_product.php`, payload).subscribe(res => {
-  if (res.result === 'success') {
+this.http.post<any>(`${this.baseUrl}/update_product.php`, payload).subscribe((res) => {
+  if (res.result === "success") {
     alert(res.message);
   }
 });
@@ -700,7 +703,7 @@ this.http.post<any>(`${this.baseUrl}/update_product.php`, payload).subscribe(res
 
 Menandai produk sebagai terhapus (`is_deleted = 1`) sehingga disembunyikan dari daftar produk aktif, namun baris datanya tetap tersimpan di database untuk menjaga integritas data transaksi.
 
-- **URL**: `POST {BASE_URL}/delete_product.php` *(juga mendukung `DELETE` dan query string `?id=...`)*
+- **URL**: `POST {BASE_URL}/delete_product.php` _(juga mendukung `DELETE` dan query string `?id=...`)_
 - **Content-Type Request**: `application/json`, `application/x-www-form-urlencoded`, `multipart/form-data`, atau Query String
 - **Content-Type Response**: `application/json; charset=UTF-8`
 
@@ -722,9 +725,9 @@ Menandai produk sebagai terhapus (`is_deleted = 1`) sehingga disembunyikan dari 
 
 #### Parameter yang Diterima
 
-| Parameter | Lokasi | Tipe | Wajib | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | Body (`$_POST` / JSON) atau Query (`$_GET`) | `int` | **Ya** | ID produk aktif yang akan di-soft-delete. |
+| Parameter | Lokasi                                      | Tipe  | Wajib  | Keterangan                                |
+| :-------- | :------------------------------------------ | :---- | :----- | :---------------------------------------- |
+| `id`      | Body (`$_POST` / JSON) atau Query (`$_GET`) | `int` | **Ya** | ID produk aktif yang akan di-soft-delete. |
 
 #### Contoh Penggunaan
 
@@ -752,8 +755,8 @@ curl -X DELETE "http://localhost/web_service/delete_product.php?id=14"
 **Menggunakan Angular / Ionic `HttpClient`:**
 
 ```typescript
-this.http.post<any>(`${this.baseUrl}/delete_product.php`, { id: 14 }).subscribe(res => {
-  if (res.result === 'success') {
+this.http.post<any>(`${this.baseUrl}/delete_product.php`, { id: 14 }).subscribe((res) => {
+  if (res.result === "success") {
     alert(res.message);
   }
 });
@@ -801,7 +804,7 @@ this.http.post<any>(`${this.baseUrl}/delete_product.php`, { id: 14 }).subscribe(
 
 ### 6.5 `add_transaction.php` — Tambah Transaksi Baru
 
-Membuat transaksi penjualan baru pada tabel `transactions`, menyimpan seluruh detail item ke `transaction_products` beserta *snapshot* harga beli & harga jual saat transaksi, serta mengurangi stok pada tabel `products` secara atomik dalam satu transaksi database.
+Membuat transaksi penjualan baru pada tabel `transactions`, menyimpan seluruh detail item ke `transaction_products` beserta _snapshot_ harga beli & harga jual saat transaksi, serta mengurangi stok pada tabel `products` secara atomik dalam satu transaksi database.
 
 - **URL**: `POST {BASE_URL}/add_transaction.php`
 - **Content-Type Request**: `application/json`, `application/x-www-form-urlencoded`, atau `multipart/form-data`
@@ -830,13 +833,13 @@ Membuat transaksi penjualan baru pada tabel `transactions`, menyimpan seluruh de
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Default | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `user_id` | Body | `int` | **Ya** | — | Angka bulat positif, harus terdaftar di tabel `users`. |
-| `items` | Body | `array` \| `string` | **Ya** | — | Minimal 1 produk. Mendukung string koma (`"1,2,3"`), array ID (`[1,2,3]`), array of objects (`[{"product_id":1,"quantity":5}]` / `[{"id":1,"quantity":5}]`), atau JSON string. |
-| `quantities` | Body | `array` \| `string` | Tidak | `1` per item | Opsional saat `items` berupa daftar ID (`"1,2,3"` atau `[1,2,3]`). Bisa berupa string koma (`"5,2,1"`) atau array (`[5,2,1]`). Jumlah elemen harus sama dengan `items` dan tiap nilai > 0. |
-| `tanggal` | Body | `string` | Tidak | `NOW()` | Opsional, format `YYYY-MM-DD HH:MM:SS` atau ISO 8601 (`2026-12-02T21:30:00`). |
-| `is_completed` *(alias `isCompleted`)* | Body | `int` \| `bool` | Tidak | `0` | Status selesai transaksi (`0`/`false` atau `1`/`true`). |
+| Parameter                              | Lokasi | Tipe                | Wajib  | Default      | Validasi / Keterangan                                                                                                                                                                      |
+| :------------------------------------- | :----- | :------------------ | :----- | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user_id`                              | Body   | `int`               | **Ya** | —            | Angka bulat positif, harus terdaftar di tabel `users`.                                                                                                                                     |
+| `items`                                | Body   | `array` \| `string` | **Ya** | —            | Minimal 1 produk. Mendukung string koma (`"1,2,3"`), array ID (`[1,2,3]`), array of objects (`[{"product_id":1,"quantity":5}]` / `[{"id":1,"quantity":5}]`), atau JSON string.             |
+| `quantities`                           | Body   | `array` \| `string` | Tidak  | `1` per item | Opsional saat `items` berupa daftar ID (`"1,2,3"` atau `[1,2,3]`). Bisa berupa string koma (`"5,2,1"`) atau array (`[5,2,1]`). Jumlah elemen harus sama dengan `items` dan tiap nilai > 0. |
+| `tanggal`                              | Body   | `string`            | Tidak  | `NOW()`      | Opsional, format `YYYY-MM-DD HH:MM:SS` atau ISO 8601 (`2026-12-02T21:30:00`).                                                                                                              |
+| `is_completed` _(alias `isCompleted`)_ | Body   | `int` \| `bool`     | Tidak  | `0`          | Status selesai transaksi (`0`/`false` atau `1`/`true`).                                                                                                                                    |
 
 #### Contoh Penggunaan
 
@@ -889,16 +892,16 @@ const payload = {
   user_id: 1,
   items: [
     { product_id: 1, quantity: 5 },
-    { product_id: 4, quantity: 2 }
-  ]
+    { product_id: 4, quantity: 2 },
+  ],
 };
 
 // Cara B: menggunakan string dipisahkan koma
 // const payload = { user_id: 1, items: '1,2,4' };
 
-this.http.post<any>(`${this.baseUrl}/add_transaction.php`, payload).subscribe(res => {
-  if (res.result === 'success') {
-    console.log('Transaksi tersimpan:', res.data);
+this.http.post<any>(`${this.baseUrl}/add_transaction.php`, payload).subscribe((res) => {
+  if (res.result === "success") {
+    console.log("Transaksi tersimpan:", res.data);
   }
 });
 ```
@@ -1006,17 +1009,17 @@ Mengambil daftar riwayat transaksi beserta `username` kasir, perhitungan `total_
 
 Semua parameter bersifat **opsional** dan dapat dikombinasikan:
 
-| Parameter | Lokasi | Tipe | Wajib | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | Query (`$_GET`) | `int` | Tidak | Ambil transaksi spesifik berdasarkan ID transaksi (angka bulat positif). |
-| `user_id` | Query (`$_GET`) | `int` | Tidak | Filter transaksi berdasarkan ID user/kasir (angka bulat positif). |
-| `today` | Query (`$_GET`) | `1` \| `true` | Tidak | Jika `1` atau `true`, hanya mengambil transaksi hari ini (`DATE(t.tanggal) = CURDATE()`). |
-| `date` | Query (`$_GET`) | `string` | Tidak | Filter transaksi pada tanggal tertentu, format wajib `YYYY-MM-DD` (contoh: `2026-10-08`). |
-| `month` | Query (`$_GET`) | `int` | Tidak | Filter bulan transaksi, angka `1`–`12` *(catatan: berbeda dengan `Date.getMonth()` di JS yang mulai dari 0, jadi di Angular kirim `month + 1`)*. |
-| `year` | Query (`$_GET`) | `int` | Tidak | Filter tahun transaksi (`1970`–`2100`, contoh: `2026`). |
-| `start_date` | Query (`$_GET`) | `string` | Tidak | Batas tanggal awal inklusif (`DATE(t.tanggal) >= start_date`), format `YYYY-MM-DD`. |
-| `end_date` | Query (`$_GET`) | `string` | Tidak | Batas tanggal akhir inklusif (`DATE(t.tanggal) <= end_date`), format `YYYY-MM-DD`. |
-| `is_completed` | Query (`$_GET`) | `0` \| `1` \| `bool` | Tidak | Filter status selesai transaksi (`0`/`false` atau `1`/`true`). |
+| Parameter      | Lokasi          | Tipe                 | Wajib | Validasi / Keterangan                                                                                                                            |
+| :------------- | :-------------- | :------------------- | :---- | :----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | Query (`$_GET`) | `int`                | Tidak | Ambil transaksi spesifik berdasarkan ID transaksi (angka bulat positif).                                                                         |
+| `user_id`      | Query (`$_GET`) | `int`                | Tidak | Filter transaksi berdasarkan ID user/kasir (angka bulat positif).                                                                                |
+| `today`        | Query (`$_GET`) | `1` \| `true`        | Tidak | Jika `1` atau `true`, hanya mengambil transaksi hari ini (`DATE(t.tanggal) = CURDATE()`).                                                        |
+| `date`         | Query (`$_GET`) | `string`             | Tidak | Filter transaksi pada tanggal tertentu, format wajib `YYYY-MM-DD` (contoh: `2026-10-08`).                                                        |
+| `month`        | Query (`$_GET`) | `int`                | Tidak | Filter bulan transaksi, angka `1`–`12` _(catatan: berbeda dengan `Date.getMonth()` di JS yang mulai dari 0, jadi di Angular kirim `month + 1`)_. |
+| `year`         | Query (`$_GET`) | `int`                | Tidak | Filter tahun transaksi (`1970`–`2100`, contoh: `2026`).                                                                                          |
+| `start_date`   | Query (`$_GET`) | `string`             | Tidak | Batas tanggal awal inklusif (`DATE(t.tanggal) >= start_date`), format `YYYY-MM-DD`.                                                              |
+| `end_date`     | Query (`$_GET`) | `string`             | Tidak | Batas tanggal akhir inklusif (`DATE(t.tanggal) <= end_date`), format `YYYY-MM-DD`.                                                               |
+| `is_completed` | Query (`$_GET`) | `0` \| `1` \| `bool` | Tidak | Filter status selesai transaksi (`0`/`false` atau `1`/`true`).                                                                                   |
 
 #### Contoh Penggunaan
 
@@ -1112,28 +1115,28 @@ getTransactionFiltered(filterMonthZeroBased: number, filterYear: number) {
 
 **Penjelasan Field Output:**
 
-| Field | Tipe JSON | Keterangan |
-| :--- | :--- | :--- |
-| `id` | `number` | ID unik transaksi |
-| `user_id` | `number` | ID kasir/user pencatat transaksi |
-| `username` | `string` | Username user hasil `JOIN` tabel `users` |
-| `tanggal` | `string` | Tanggal & waktu transaksi (`YYYY-MM-DD HH:MM:SS`) |
-| `total_transaksi` | `number` | Total nominal transaksi |
-| `is_completed` | `boolean` | Status selesai transaksi (`false` = belum selesai, `true` = selesai) |
-| `total_profit` | `number` | Total keuntungan transaksi (jumlah `profit` seluruh `items`) |
-| `items` | `array` | Daftar produk yang dibeli dalam transaksi ini |
-| `items[].product_id` | `number` | ID produk |
-| `items[].product_name` | `string` | Nama produk |
-| `items[].image_url` | `string \| null` | URL atau path lokal gambar produk |
-| `items[].url_type` | `"local" \| "external"` | Tipe sumber gambar |
-| `items[].category_id` | `number` | ID kategori produk |
-| `items[].category_name` | `string` | Nama kategori produk |
-| `items[].is_deleted` | `boolean` | Status soft delete produk saat ini |
-| `items[].purchase_price` | `number` | Snapshot harga beli saat transaksi terjadi |
-| `items[].selling_price` | `number` | Snapshot harga jual saat transaksi terjadi |
-| `items[].quantity` | `number` | Jumlah barang yang dibeli |
-| `items[].subtotal` | `number` | `selling_price * quantity` |
-| `items[].profit` | `number` | `(selling_price - purchase_price) * quantity` |
+| Field                    | Tipe JSON               | Keterangan                                                           |
+| :----------------------- | :---------------------- | :------------------------------------------------------------------- |
+| `id`                     | `number`                | ID unik transaksi                                                    |
+| `user_id`                | `number`                | ID kasir/user pencatat transaksi                                     |
+| `username`               | `string`                | Username user hasil `JOIN` tabel `users`                             |
+| `tanggal`                | `string`                | Tanggal & waktu transaksi (`YYYY-MM-DD HH:MM:SS`)                    |
+| `total_transaksi`        | `number`                | Total nominal transaksi                                              |
+| `is_completed`           | `boolean`               | Status selesai transaksi (`false` = belum selesai, `true` = selesai) |
+| `total_profit`           | `number`                | Total keuntungan transaksi (jumlah `profit` seluruh `items`)         |
+| `items`                  | `array`                 | Daftar produk yang dibeli dalam transaksi ini                        |
+| `items[].product_id`     | `number`                | ID produk                                                            |
+| `items[].product_name`   | `string`                | Nama produk                                                          |
+| `items[].image_url`      | `string \| null`        | URL atau path lokal gambar produk                                    |
+| `items[].url_type`       | `"local" \| "external"` | Tipe sumber gambar                                                   |
+| `items[].category_id`    | `number`                | ID kategori produk                                                   |
+| `items[].category_name`  | `string`                | Nama kategori produk                                                 |
+| `items[].is_deleted`     | `boolean`               | Status soft delete produk saat ini                                   |
+| `items[].purchase_price` | `number`                | Snapshot harga beli saat transaksi terjadi                           |
+| `items[].selling_price`  | `number`                | Snapshot harga jual saat transaksi terjadi                           |
+| `items[].quantity`       | `number`                | Jumlah barang yang dibeli                                            |
+| `items[].subtotal`       | `number`                | `selling_price * quantity`                                           |
+| `items[].profit`         | `number`                | `(selling_price - purchase_price) * quantity`                        |
 
 **Validasi Filter Gagal — HTTP `400 Bad Request`:**
 
@@ -1179,16 +1182,16 @@ Mendaftarkan akun user baru ke tabel `users` dengan password yang otomatis di-ha
    VALUES (?, ?, ?, ?)
    ```
    dengan tipe binding `"ssss"`.
-5. Mengembalikan data profil user yang baru terdaftar **tanpa** menyertakan field `password`. Jika terjadi *race condition* duplikat key MySQL (kode error `1062`), juga ditangani dengan HTTP `409`.
+5. Mengembalikan data profil user yang baru terdaftar **tanpa** menyertakan field `password`. Jika terjadi _race condition_ duplikat key MySQL (kode error `1062`), juga ditangani dengan HTTP `409`.
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Default | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `username` | Body | `string` | **Ya** | — | Unik, panjang `3`–`100` karakter. |
-| `password` | Body | `string` | **Ya** | — | Minimal `6` karakter (akan di-hash sebelum disimpan). |
-| `profile_picture` | Body | `string` | Tidak | `""` | URL foto profil eksternal atau path file lokal. |
-| `url_type` | Body | `string` | Tidak | `"external"` | Hanya menerima `"local"` atau `"external"`. |
+| Parameter         | Lokasi | Tipe     | Wajib  | Default      | Validasi / Keterangan                                 |
+| :---------------- | :----- | :------- | :----- | :----------- | :---------------------------------------------------- |
+| `username`        | Body   | `string` | **Ya** | —            | Unik, panjang `3`–`100` karakter.                     |
+| `password`        | Body   | `string` | **Ya** | —            | Minimal `6` karakter (akan di-hash sebelum disimpan). |
+| `profile_picture` | Body   | `string` | Tidak  | `""`         | URL foto profil eksternal atau path file lokal.       |
+| `url_type`        | Body   | `string` | Tidak  | `"external"` | Hanya menerima `"local"` atau `"external"`.           |
 
 #### Contoh Penggunaan
 
@@ -1217,21 +1220,21 @@ curl -X POST "http://localhost/web_service/register.php" \
 
 ```typescript
 const payload = {
-  username: 'kasir1',
-  password: 'password123',
-  profile_picture: '',
-  url_type: 'external'
+  username: "kasir1",
+  password: "password123",
+  profile_picture: "",
+  url_type: "external",
 };
 
 this.http.post<any>(`${this.baseUrl}/register.php`, payload).subscribe({
-  next: res => {
-    if (res.result === 'success') {
-      console.log('User terdaftar:', res.data);
+  next: (res) => {
+    if (res.result === "success") {
+      console.log("User terdaftar:", res.data);
     }
   },
-  error: err => {
-    alert(err.error?.message || 'Registrasi gagal');
-  }
+  error: (err) => {
+    alert(err.error?.message || "Registrasi gagal");
+  },
 });
 ```
 
@@ -1306,10 +1309,10 @@ Memverifikasi kredensial `username` dan `password` user terhadap hash password y
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `username` | Body | `string` | **Ya** | Username akun (contoh akun seed: `admin`). |
-| `password` | Body | `string` | **Ya** | Password plain text yang akan diverifikasi terhadap hash (contoh akun seed: `admin123`). |
+| Parameter  | Lokasi | Tipe     | Wajib  | Keterangan                                                                               |
+| :--------- | :----- | :------- | :----- | :--------------------------------------------------------------------------------------- |
+| `username` | Body   | `string` | **Ya** | Username akun (contoh akun seed: `admin`).                                               |
+| `password` | Body   | `string` | **Ya** | Password plain text yang akan diverifikasi terhadap hash (contoh akun seed: `admin123`). |
 
 #### Contoh Penggunaan
 
@@ -1335,20 +1338,22 @@ curl -X POST "http://localhost/web_service/login.php" \
 **Menggunakan Angular / Ionic `HttpClient`:**
 
 ```typescript
-this.http.post<any>(`${this.baseUrl}/login.php`, {
-  username: this.username,
-  password: this.password
-}).subscribe({
-  next: res => {
-    if (res.result === 'success') {
-      // Simpan data user aktif (res.data)
-      console.log('Login sukses:', res.data);
-    }
-  },
-  error: err => {
-    alert(err.error?.message || 'Login gagal');
-  }
-});
+this.http
+  .post<any>(`${this.baseUrl}/login.php`, {
+    username: this.username,
+    password: this.password,
+  })
+  .subscribe({
+    next: (res) => {
+      if (res.result === "success") {
+        // Simpan data user aktif (res.data)
+        console.log("Login sukses:", res.data);
+      }
+    },
+    error: (err) => {
+      alert(err.error?.message || "Login gagal");
+    },
+  });
 ```
 
 #### Output yang Dihasilkan
@@ -1399,7 +1404,7 @@ this.http.post<any>(`${this.baseUrl}/login.php`, {
 
 ### 6.9 `get_dashboard.php` — Ringkasan Dashboard
 
-Mengambil seluruh data agregasi untuk halaman Dashboard dalam satu panggilan API: pendapatan hari ini, keuntungan hari ini, jumlah transaksi hari ini, total item terjual hari ini, produk terlaris hari ini, jumlah produk aktif (`is_deleted = 0`), dan produk terlaris sepanjang waktu (*all time*).
+Mengambil seluruh data agregasi untuk halaman Dashboard dalam satu panggilan API: pendapatan hari ini, keuntungan hari ini, jumlah transaksi hari ini, total item terjual hari ini, produk terlaris hari ini, jumlah produk aktif (`is_deleted = 0`), dan produk terlaris sepanjang waktu (_all time_).
 
 - **URL**: `GET {BASE_URL}/get_dashboard.php`
 - **Content-Type Response**: `application/json; charset=UTF-8`
@@ -1410,20 +1415,20 @@ Mengambil seluruh data agregasi untuk halaman Dashboard dalam satu panggilan API
    - `date` (format `YYYY-MM-DD`, default `CURDATE()` di MySQL).
    - `user_id` (angka bulat positif, opsional untuk memfilter metrik penjualan per kasir/user).
    - Jika tidak valid -> HTTP `400`.
-2. Menjalankan 5 query agregasi terstruktur (menggunakan *prepared statement* dan kompatibel dengan mode SQL `ONLY_FULL_GROUP_BY`):
+2. Menjalankan 5 query agregasi terstruktur (menggunakan _prepared statement_ dan kompatibel dengan mode SQL `ONLY_FULL_GROUP_BY`):
    1. **Pendapatan & Jumlah Transaksi Hari Ini**: `SUM(total_transaksi)` dan `COUNT(*)` pada `transactions`.
    2. **Keuntungan & Jumlah Item Terjual Hari Ini**: `SUM((selling_price - purchase_price) * quantity)` dan `SUM(quantity)` pada `transaction_products` yang di-`JOIN` ke `transactions`.
    3. **Produk Terlaris Hari Ini**: mengelompokkan `SUM(tp.quantity)` per produk (`JOIN products` & `categories`), diurutkan `ORDER BY total_qty DESC, p.id ASC LIMIT 1`. Jika tidak ada penjualan, `adaTodaysBestSeller = false`, `todaysBestSellerProduct = null`, `todaysBestSellerQty = 0`.
    4. **Jumlah Produk Aktif**: `COUNT(*)` pada `products WHERE is_deleted = 0`.
    5. **Produk Terlaris Sepanjang Waktu**: agregasi `SUM(tp.quantity)` per produk lintas seluruh transaksi (`ORDER BY total_qty DESC, p.id ASC LIMIT 1`). Jika belum ada penjualan sama sekali, `adaAllTimeBestSeller = false`, `bestSellerProduct = null`, `bestSellerQty = 0`.
-3. Mengembalikan JSON object dengan nama properti *camelCase* yang langsung cocok dengan properti `DashboardPage` di Angular/Ionic, sedangkan objek produk di dalam `todaysBestSellerProduct` dan `bestSellerProduct` memakai format standar `get_product.php`.
+3. Mengembalikan JSON object dengan nama properti _camelCase_ yang langsung cocok dengan properti `DashboardPage` di Angular/Ionic, sedangkan objek produk di dalam `todaysBestSellerProduct` dan `bestSellerProduct` memakai format standar `get_product.php`.
 
 #### Parameter yang Diterima (Query String)
 
-| Parameter | Lokasi | Tipe | Wajib | Default | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `date` | Query (`$_GET`) | `string` | Tidak | `CURDATE()` | Tanggal acuan untuk metrik "hari ini", format `YYYY-MM-DD` (sangat berguna untuk testing dengan data seed, misalnya `?date=2026-10-08`). |
-| `user_id` | Query (`$_GET`) | `int` | Tidak | — | Jika diisi, seluruh metrik transaksi & best seller difilter khusus transaksi milik user tersebut (`numOfProducts` tetap menghitung seluruh produk aktif toko). |
+| Parameter | Lokasi          | Tipe     | Wajib | Default     | Validasi / Keterangan                                                                                                                                          |
+| :-------- | :-------------- | :------- | :---- | :---------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `date`    | Query (`$_GET`) | `string` | Tidak | `CURDATE()` | Tanggal acuan untuk metrik "hari ini", format `YYYY-MM-DD` (sangat berguna untuk testing dengan data seed, misalnya `?date=2026-10-08`).                       |
+| `user_id` | Query (`$_GET`) | `int`    | Tidak | —           | Jika diisi, seluruh metrik transaksi & best seller difilter khusus transaksi milik user tersebut (`numOfProducts` tetap menghitung seluruh produk aktif toko). |
 
 #### Contoh Penggunaan
 
@@ -1443,7 +1448,7 @@ curl -X GET "http://localhost/web_service/get_dashboard.php?user_id=1"
 **Menggunakan Angular / Ionic `HttpClient`:**
 
 ```typescript
-this.http.get<any>(`${this.baseUrl}/get_dashboard.php`).subscribe(res => {
+this.http.get<any>(`${this.baseUrl}/get_dashboard.php`).subscribe((res) => {
   this.todaysRevenue = res.todaysRevenue;
   this.todaysProfit = res.todaysProfit;
   this.todaysTransactionNumber = res.todaysTransactionNumber;
@@ -1521,19 +1526,19 @@ this.http.get<any>(`${this.baseUrl}/get_dashboard.php`).subscribe(res => {
 
 **Penjelasan Field Output:**
 
-| Field | Tipe JSON | Keterangan |
-| :--- | :--- | :--- |
-| `todaysRevenue` | `number` | Total pendapatan hari ini (`SUM(total_transaksi)`) |
-| `todaysProfit` | `number` | Total keuntungan hari ini (`SUM((selling_price - purchase_price) * quantity)`) |
-| `todaysTransactionNumber` | `number` | Jumlah transaksi hari ini |
-| `todaysItemsSold` | `number` | Total kuantitas item terjual hari ini (`SUM(quantity)`) |
+| Field                     | Tipe JSON        | Keterangan                                                                                              |
+| :------------------------ | :--------------- | :------------------------------------------------------------------------------------------------------ |
+| `todaysRevenue`           | `number`         | Total pendapatan hari ini (`SUM(total_transaksi)`)                                                      |
+| `todaysProfit`            | `number`         | Total keuntungan hari ini (`SUM((selling_price - purchase_price) * quantity)`)                          |
+| `todaysTransactionNumber` | `number`         | Jumlah transaksi hari ini                                                                               |
+| `todaysItemsSold`         | `number`         | Total kuantitas item terjual hari ini (`SUM(quantity)`)                                                 |
 | `todaysBestSellerProduct` | `object \| null` | Objek produk terlaris hari ini (format sama seperti `get_product.php`, `null` jika belum ada penjualan) |
-| `todaysBestSellerQty` | `number` | Total jumlah terjual dari produk terlaris hari ini |
-| `numOfProducts` | `number` | Jumlah produk aktif di toko (`is_deleted = 0`) |
-| `bestSellerProduct` | `object \| null` | Objek produk terlaris sepanjang waktu (`null` jika belum ada penjualan) |
-| `bestSellerQty` | `number` | Total jumlah terjual dari produk terlaris sepanjang waktu |
-| `adaTodaysBestSeller` | `boolean` | `true` jika ada produk terlaris hari ini, `false` jika belum ada |
-| `adaAllTimeBestSeller` | `boolean` | `true` jika ada produk terlaris sepanjang waktu, `false` jika belum ada |
+| `todaysBestSellerQty`     | `number`         | Total jumlah terjual dari produk terlaris hari ini                                                      |
+| `numOfProducts`           | `number`         | Jumlah produk aktif di toko (`is_deleted = 0`)                                                          |
+| `bestSellerProduct`       | `object \| null` | Objek produk terlaris sepanjang waktu (`null` jika belum ada penjualan)                                 |
+| `bestSellerQty`           | `number`         | Total jumlah terjual dari produk terlaris sepanjang waktu                                               |
+| `adaTodaysBestSeller`     | `boolean`        | `true` jika ada produk terlaris hari ini, `false` jika belum ada                                        |
+| `adaAllTimeBestSeller`    | `boolean`        | `true` jika ada produk terlaris sepanjang waktu, `false` jika belum ada                                 |
 
 **Validasi Filter Gagal — HTTP `400 Bad Request`:**
 
@@ -1567,16 +1572,16 @@ Mengambil daftar lokasi toko dari tabel `location` beserta koordinat geografis (
 1. Memvalidasi parameter query opsional:
    - `id`: angka bulat positif -> menambah filter `id = ?`.
    - `search`: teks pencarian -> menambah filter `(name LIKE ? OR address LIKE ?)`.
-2. Menjalankan query `SELECT id, name, address, latitude, longitude, open_time, close_time FROM location [WHERE ...] ORDER BY id ASC` dengan *prepared statement*.
+2. Menjalankan query `SELECT id, name, address, latitude, longitude, open_time, close_time FROM location [WHERE ...] ORDER BY id ASC` dengan _prepared statement_.
 3. Melakukan casting `id` ke `int`, serta `latitude` dan `longitude` ke `float` agar langsung bisa dipakai oleh komponen peta di Ionic.
 4. Mengembalikan JSON array (atau `[]` jika tidak ada data yang cocok).
 
 #### Parameter yang Diterima (Query String)
 
-| Parameter | Lokasi | Tipe | Wajib | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | Query (`$_GET`) | `int` | Tidak | Ambil lokasi spesifik berdasarkan ID (angka bulat positif). |
-| `search` | Query (`$_GET`) | `string` | Tidak | Pencarian parsial pada `name` atau `address`. |
+| Parameter | Lokasi          | Tipe     | Wajib | Keterangan                                                  |
+| :-------- | :-------------- | :------- | :---- | :---------------------------------------------------------- |
+| `id`      | Query (`$_GET`) | `int`    | Tidak | Ambil lokasi spesifik berdasarkan ID (angka bulat positif). |
+| `search`  | Query (`$_GET`) | `string` | Tidak | Pencarian parsial pada `name` atau `address`.               |
 
 #### Contoh Penggunaan
 
@@ -1596,7 +1601,7 @@ curl -X GET "http://localhost/web_service/get_location.php?search=surabaya"
 **Menggunakan Angular / Ionic `HttpClient`:**
 
 ```typescript
-this.http.get<any[]>(`${this.baseUrl}/get_location.php`).subscribe(locations => {
+this.http.get<any[]>(`${this.baseUrl}/get_location.php`).subscribe((locations) => {
   console.log(locations);
 });
 ```
@@ -1651,14 +1656,14 @@ Menambahkan satu data lokasi toko baru ke tabel `location`.
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `name` | Body | `string` | **Ya** | Nama lokasi/cabang toko (tidak boleh kosong). |
-| `address` | Body | `string` | **Ya** | Alamat lengkap toko (tidak boleh kosong). |
-| `latitude` | Body | `float` | **Ya** | Koordinat lintang (`-90` sampai `90`). |
-| `longitude` | Body | `float` | **Ya** | Koordinat bujur (`-180` sampai `180`). |
-| `open_time` | Body | `string` | **Ya** | Jam buka format `HH:MM` atau `HH:MM:SS` (contoh: `08:00`). |
-| `close_time` | Body | `string` | **Ya** | Jam tutup format `HH:MM` atau `HH:MM:SS` (contoh: `21:00`). |
+| Parameter    | Lokasi | Tipe     | Wajib  | Validasi / Keterangan                                       |
+| :----------- | :----- | :------- | :----- | :---------------------------------------------------------- |
+| `name`       | Body   | `string` | **Ya** | Nama lokasi/cabang toko (tidak boleh kosong).               |
+| `address`    | Body   | `string` | **Ya** | Alamat lengkap toko (tidak boleh kosong).                   |
+| `latitude`   | Body   | `float`  | **Ya** | Koordinat lintang (`-90` sampai `90`).                      |
+| `longitude`  | Body   | `float`  | **Ya** | Koordinat bujur (`-180` sampai `180`).                      |
+| `open_time`  | Body   | `string` | **Ya** | Jam buka format `HH:MM` atau `HH:MM:SS` (contoh: `08:00`).  |
+| `close_time` | Body   | `string` | **Ya** | Jam tutup format `HH:MM` atau `HH:MM:SS` (contoh: `21:00`). |
 
 #### Contoh Penggunaan
 
@@ -1681,17 +1686,17 @@ curl -X POST "http://localhost/web_service/add_location.php" \
 
 ```typescript
 const payload = {
-  name: 'Toko Utama Rungkut',
-  address: 'Jl. Raya Kalirungkut No. 10, Surabaya',
+  name: "Toko Utama Rungkut",
+  address: "Jl. Raya Kalirungkut No. 10, Surabaya",
   latitude: -7.320456,
   longitude: 112.768123,
-  open_time: '08:00',
-  close_time: '21:00'
+  open_time: "08:00",
+  close_time: "21:00",
 };
 
-this.http.post<any>(`${this.baseUrl}/add_location.php`, payload).subscribe(res => {
-  if (res.result === 'success') {
-    console.log('Lokasi tersimpan:', res.data);
+this.http.post<any>(`${this.baseUrl}/add_location.php`, payload).subscribe((res) => {
+  if (res.result === "success") {
+    console.log("Lokasi tersimpan:", res.data);
   }
 });
 ```
@@ -1731,7 +1736,7 @@ this.http.post<any>(`${this.baseUrl}/add_location.php`, payload).subscribe(res =
 
 Memperbarui data lokasi toko berdasarkan `id`.
 
-- **URL**: `POST {BASE_URL}/update_location.php` *(juga mendukung `PUT` dengan JSON body)*
+- **URL**: `POST {BASE_URL}/update_location.php` _(juga mendukung `PUT` dengan JSON body)_
 - **Content-Type Request**: `application/json`, `application/x-www-form-urlencoded`, atau `multipart/form-data`
 - **Content-Type Response**: `application/json; charset=UTF-8`
 
@@ -1744,15 +1749,15 @@ Memperbarui data lokasi toko berdasarkan `id`.
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | Body | `int` | **Ya** | ID lokasi yang akan diperbarui (angka bulat positif). |
-| `name` | Body | `string` | **Ya** | Nama lokasi baru. |
-| `address` | Body | `string` | **Ya** | Alamat lengkap baru. |
-| `latitude` | Body | `float` | **Ya** | Koordinat lintang (`-90` sampai `90`). |
-| `longitude` | Body | `float` | **Ya** | Koordinat bujur (`-180` sampai `180`). |
-| `open_time` | Body | `string` | **Ya** | Jam buka (`HH:MM` atau `HH:MM:SS`). |
-| `close_time` | Body | `string` | **Ya** | Jam tutup (`HH:MM` atau `HH:MM:SS`). |
+| Parameter    | Lokasi | Tipe     | Wajib  | Validasi / Keterangan                                 |
+| :----------- | :----- | :------- | :----- | :---------------------------------------------------- |
+| `id`         | Body   | `int`    | **Ya** | ID lokasi yang akan diperbarui (angka bulat positif). |
+| `name`       | Body   | `string` | **Ya** | Nama lokasi baru.                                     |
+| `address`    | Body   | `string` | **Ya** | Alamat lengkap baru.                                  |
+| `latitude`   | Body   | `float`  | **Ya** | Koordinat lintang (`-90` sampai `90`).                |
+| `longitude`  | Body   | `float`  | **Ya** | Koordinat bujur (`-180` sampai `180`).                |
+| `open_time`  | Body   | `string` | **Ya** | Jam buka (`HH:MM` atau `HH:MM:SS`).                   |
+| `close_time` | Body   | `string` | **Ya** | Jam tutup (`HH:MM` atau `HH:MM:SS`).                  |
 
 #### Contoh Penggunaan
 
@@ -1775,8 +1780,8 @@ curl -X POST "http://localhost/web_service/update_location.php" \
 **Menggunakan Angular / Ionic `HttpClient`:**
 
 ```typescript
-this.http.post<any>(`${this.baseUrl}/update_location.php`, payload).subscribe(res => {
-  if (res.result === 'success') {
+this.http.post<any>(`${this.baseUrl}/update_location.php`, payload).subscribe((res) => {
+  if (res.result === "success") {
     alert(res.message);
   }
 });
@@ -1817,7 +1822,7 @@ this.http.post<any>(`${this.baseUrl}/update_location.php`, payload).subscribe(re
 
 Menghapus satu data lokasi toko secara permanen dari tabel `location` berdasarkan `id`.
 
-- **URL**: `POST {BASE_URL}/delete_location.php` *(juga mendukung `DELETE` dan query string `?id=...`)*
+- **URL**: `POST {BASE_URL}/delete_location.php` _(juga mendukung `DELETE` dan query string `?id=...`)_
 - **Content-Type Request**: `application/json`, `application/x-www-form-urlencoded`, `multipart/form-data`, atau Query String
 - **Content-Type Response**: `application/json; charset=UTF-8`
 
@@ -1829,9 +1834,9 @@ Menghapus satu data lokasi toko secara permanen dari tabel `location` berdasarka
 
 #### Parameter yang Diterima
 
-| Parameter | Lokasi | Tipe | Wajib | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | Body (`$_POST` / JSON) atau Query (`$_GET`) | `int` | **Ya** | ID lokasi yang akan dihapus (angka bulat positif). |
+| Parameter | Lokasi                                      | Tipe  | Wajib  | Keterangan                                         |
+| :-------- | :------------------------------------------ | :---- | :----- | :------------------------------------------------- |
+| `id`      | Body (`$_POST` / JSON) atau Query (`$_GET`) | `int` | **Ya** | ID lokasi yang akan dihapus (angka bulat positif). |
 
 #### Contoh Penggunaan
 
@@ -1850,8 +1855,8 @@ curl -X DELETE "http://localhost/web_service/delete_location.php?id=1"
 **Menggunakan Angular / Ionic `HttpClient`:**
 
 ```typescript
-this.http.post<any>(`${this.baseUrl}/delete_location.php`, { id: 1 }).subscribe(res => {
-  if (res.result === 'success') {
+this.http.post<any>(`${this.baseUrl}/delete_location.php`, { id: 1 }).subscribe((res) => {
+  if (res.result === "success") {
     alert(res.message);
   }
 });
@@ -1883,7 +1888,7 @@ this.http.post<any>(`${this.baseUrl}/delete_location.php`, { id: 1 }).subscribe(
 
 Mengubah password akun user pada tabel `users` setelah memverifikasi kecocokan password lama (`password_verify`), lalu menyimpan password baru dalam bentuk hash (`password_hash`).
 
-- **URL**: `POST {BASE_URL}/change_password.php` *(juga mendukung `PUT` dengan JSON body)*
+- **URL**: `POST {BASE_URL}/change_password.php` _(juga mendukung `PUT` dengan JSON body)_
 - **Content-Type Request**: `application/x-www-form-urlencoded`, `multipart/form-data`, atau `application/json`
 - **Content-Type Response**: `application/json; charset=UTF-8`
 
@@ -1907,11 +1912,11 @@ Mengubah password akun user pada tabel `users` setelah memverifikasi kecocokan p
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `user_id` *(atau `id`)* | Body | `int` | **Ya** | ID user yang akan diubah password-nya (angka bulat positif). |
-| `old_password` | Body | `string` | **Ya** | Password lama saat ini untuk verifikasi. |
-| `new_password` | Body | `string` | **Ya** | Password baru, minimal `6` karakter dan berbeda dari `old_password`. |
+| Parameter               | Lokasi | Tipe     | Wajib  | Validasi / Keterangan                                                |
+| :---------------------- | :----- | :------- | :----- | :------------------------------------------------------------------- |
+| `user_id` _(atau `id`)_ | Body   | `int`    | **Ya** | ID user yang akan diubah password-nya (angka bulat positif).         |
+| `old_password`          | Body   | `string` | **Ya** | Password lama saat ini untuk verifikasi.                             |
+| `new_password`          | Body   | `string` | **Ya** | Password baru, minimal `6` karakter dan berbeda dari `old_password`. |
 
 #### Contoh Penggunaan
 
@@ -2009,7 +2014,7 @@ changePassword(userId: number, oldPass_: string, newPass_: string): Observable<a
 
 Memperbarui data profil akun (`username`, `profile_picture`, `url_type`, dan/atau upload foto via `base_64`) pada tabel `users`. Mendukung pembaruan penuh maupun **partial update** (field yang tidak dikirim akan mempertahankan nilai lama di database).
 
-- **URL**: `POST {BASE_URL}/change_account.php` *(juga mendukung `PUT` dengan JSON body)*
+- **URL**: `POST {BASE_URL}/change_account.php` _(juga mendukung `PUT` dengan JSON body)_
 - **Content-Type Request**: `application/x-www-form-urlencoded`, `multipart/form-data`, atau `application/json`
 - **Content-Type Response**: `application/json; charset=UTF-8`
 
@@ -2035,15 +2040,15 @@ Memperbarui data profil akun (`username`, `profile_picture`, `url_type`, dan/ata
 
 #### Parameter yang Diterima (Body)
 
-| Parameter | Lokasi | Tipe | Wajib | Validasi / Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `user_id` *(atau `id`)* | Body | `int` | **Ya** | ID user yang akan diperbarui (angka bulat positif). |
-| `username` | Body | `string` | Opsional* | Unik, `3`–`100` karakter. Tidak boleh kosong jika dikirim. |
-| `profile_picture` | Body | `string` | Opsional* | URL eksternal foto profil (kirim `""` untuk menghapus foto profil). Diabaikan bila `base_64` dikirim. |
-| `url_type` | Body | `string` | Opsional* | Hanya menerima `"local"` atau `"external"`. Otomatis menjadi `"local"` bila `base_64` dikirim. |
-| `base_64` | Body | `string` | Opsional* | Gambar base64 (dengan/tanpa prefix `data:image/...;base64,`, maks. 5 MB). Disimpan ke `simobile/assets/profile/{id}.jpg`. |
+| Parameter               | Lokasi | Tipe     | Wajib      | Validasi / Keterangan                                                                                                     |
+| :---------------------- | :----- | :------- | :--------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `user_id` _(atau `id`)_ | Body   | `int`    | **Ya**     | ID user yang akan diperbarui (angka bulat positif).                                                                       |
+| `username`              | Body   | `string` | Opsional\* | Unik, `3`–`100` karakter. Tidak boleh kosong jika dikirim.                                                                |
+| `profile_picture`       | Body   | `string` | Opsional\* | URL eksternal foto profil (kirim `""` untuk menghapus foto profil). Diabaikan bila `base_64` dikirim.                     |
+| `url_type`              | Body   | `string` | Opsional\* | Hanya menerima `"local"` atau `"external"`. Otomatis menjadi `"local"` bila `base_64` dikirim.                            |
+| `base_64`               | Body   | `string` | Opsional\* | Gambar base64 (dengan/tanpa prefix `data:image/...;base64,`, maks. 5 MB). Disimpan ke `simobile/assets/profile/{id}.jpg`. |
 
-*\*Minimal satu di antara `username`, `profile_picture`, `url_type`, atau `base_64` harus dikirim.*
+_\*Minimal satu di antara `username`, `profile_picture`, `url_type`, atau `base_64` harus dikirim._
 
 #### Contoh Penggunaan
 
@@ -2098,7 +2103,7 @@ changeAccount(userId: number, username: string, urlType: string, imageValue: str
   "data": {
     "id": 1,
     "username": "admin_toko",
-    "profile_picture": "http://70.153.25.84/simobile/assets/profile/1.jpg",
+    "profile_picture": "https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/assets/profile/1.jpg",
     "url_type": "local"
   }
 }
@@ -2160,12 +2165,12 @@ Mengambil data profil user terbaru (`id`, `username`, `profile_picture`, `url_ty
 
 #### Parameter yang Diterima (Query String)
 
-| Parameter | Lokasi | Tipe | Wajib | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `user_id` *(atau `id`)* | Query (`$_GET`) | `int` | Opsional* | ID user (angka bulat positif). Diprioritaskan jika dikirim bersamaan dengan `username`. |
-| `username` | Query (`$_GET`) | `string` | Opsional* | Username user (dipakai jika `user_id`/`id` tidak dikirim). |
+| Parameter               | Lokasi          | Tipe     | Wajib      | Keterangan                                                                              |
+| :---------------------- | :-------------- | :------- | :--------- | :-------------------------------------------------------------------------------------- |
+| `user_id` _(atau `id`)_ | Query (`$_GET`) | `int`    | Opsional\* | ID user (angka bulat positif). Diprioritaskan jika dikirim bersamaan dengan `username`. |
+| `username`              | Query (`$_GET`) | `string` | Opsional\* | Username user (dipakai jika `user_id`/`id` tidak dikirim).                              |
 
-*\*Minimal salah satu dari `user_id` (`id`) atau `username` wajib diisi.*
+_\*Minimal salah satu dari `user_id` (`id`) atau `username` wajib diisi._
 
 #### Contoh Penggunaan
 
@@ -2199,7 +2204,7 @@ getProfile(userId: number): Observable<any> {
   "data": {
     "id": 1,
     "username": "admin",
-    "profile_picture": "http://70.153.25.84/simobile/assets/profile/1.jpg",
+    "profile_picture": "https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/assets/profile/1.jpg",
     "url_type": "local"
   }
 }
@@ -2251,10 +2256,10 @@ Mengambil daftar kategori produk dari tabel `categories` (`id`, `name`), terurut
 
 #### Parameter yang Diterima (Query String)
 
-| Parameter | Lokasi | Tipe | Wajib | Keterangan |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | Query (`$_GET`) | `int` | Tidak | Ambil 1 kategori berdasarkan ID (angka bulat positif). |
-| `search` | Query (`$_GET`) | `string` | Tidak | Pencarian parsial nama kategori (`LIKE %search%`). |
+| Parameter | Lokasi          | Tipe     | Wajib | Keterangan                                             |
+| :-------- | :-------------- | :------- | :---- | :----------------------------------------------------- |
+| `id`      | Query (`$_GET`) | `int`    | Tidak | Ambil 1 kategori berdasarkan ID (angka bulat positif). |
+| `search`  | Query (`$_GET`) | `string` | Tidak | Pencarian parsial nama kategori (`LIKE %search%`).     |
 
 #### Contoh Penggunaan
 
@@ -2316,9 +2321,9 @@ getCategories(): Observable<any[]> {
 
 ### 6.18 `cek_koneksi.php` — Cek Koneksi Server & Database
 
-Endpoint *health check* untuk memastikan server PHP dan database MySQL dapat dijangkau (berguna sebelum memutuskan mengambil data dari server atau fallback ke cache lokal Dexie/IndexedDB).
+Endpoint _health check_ untuk memastikan server PHP dan database MySQL dapat dijangkau (berguna sebelum memutuskan mengambil data dari server atau fallback ke cache lokal Dexie/IndexedDB).
 
-- **URL**: `GET {BASE_URL}/cek_koneksi.php` *(juga mendukung `POST`)*
+- **URL**: `GET {BASE_URL}/cek_koneksi.php` _(juga mendukung `POST`)_
 - **Content-Type Response**: `application/json; charset=UTF-8`
 
 #### Cara Kerja Kode
@@ -2372,25 +2377,25 @@ cekKoneksi(): Observable<any> {
 
 ## 7. Daftar HTTP Status Code
 
-| Kode | Status | Arti di API Ini |
-| :--- | :--- | :--- |
-| `200` | OK | Permintaan berhasil diproses (termasuk preflight `OPTIONS` dan hasil `get_product.php` / `get_category.php` / `get_transaction.php` / `get_location.php` berupa array kosong `[]`). |
-| `400` | Bad Request | Input tidak lengkap (field wajib kosong), format tidak valid (`url_type`, `tanggal`, `items`/`quantities`, `latitude`/`longitude`, `open_time`/`close_time`, panjang `username`/`password`/`new_password`, atau parameter filter), password baru sama dengan password lama, atau stok produk tidak mencukupi saat `add_transaction.php`. |
-| `401` | Unauthorized | `username` atau `password` salah saat `login.php`, atau `old_password` salah saat `change_password.php`. |
-| `404` | Not Found | Data `user_id`, `product_id`, atau `location.id` tidak ditemukan, atau produk sudah berstatus `is_deleted = 1`. |
-| `409` | Conflict | `username` yang didaftarkan melalui `register.php` atau diubah melalui `change_account.php` sudah digunakan oleh user lain. |
-| `500` | Internal Server Error | Gagal terhubung ke database atau terjadi kesalahan SQL (misalnya pelanggaran Foreign Key `category_id`). |
+| Kode  | Status                | Arti di API Ini                                                                                                                                                                                                                                                                                                                          |
+| :---- | :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `200` | OK                    | Permintaan berhasil diproses (termasuk preflight `OPTIONS` dan hasil `get_product.php` / `get_category.php` / `get_transaction.php` / `get_location.php` berupa array kosong `[]`).                                                                                                                                                      |
+| `400` | Bad Request           | Input tidak lengkap (field wajib kosong), format tidak valid (`url_type`, `tanggal`, `items`/`quantities`, `latitude`/`longitude`, `open_time`/`close_time`, panjang `username`/`password`/`new_password`, atau parameter filter), password baru sama dengan password lama, atau stok produk tidak mencukupi saat `add_transaction.php`. |
+| `401` | Unauthorized          | `username` atau `password` salah saat `login.php`, atau `old_password` salah saat `change_password.php`.                                                                                                                                                                                                                                 |
+| `404` | Not Found             | Data `user_id`, `product_id`, atau `location.id` tidak ditemukan, atau produk sudah berstatus `is_deleted = 1`.                                                                                                                                                                                                                          |
+| `409` | Conflict              | `username` yang didaftarkan melalui `register.php` atau diubah melalui `change_account.php` sudah digunakan oleh user lain.                                                                                                                                                                                                              |
+| `500` | Internal Server Error | Gagal terhubung ke database atau terjadi kesalahan SQL (misalnya pelanggaran Foreign Key `category_id`).                                                                                                                                                                                                                                 |
 
 ---
 
 ## 8. Troubleshooting Umum
 
-| Gejala / Error | Penyebab Umum | Solusi |
-| :--- | :--- | :--- |
-| `Connection failed: Access denied` atau `Unknown database` | Kredensial di `connection.php` belum disesuaikan atau database belum dibuat. | Periksa `$servername`, `$username`, `$password`, `$dbname` di `connection.php` dan pastikan `db/database.sql` sudah di-import. |
-| `Cannot add or update a child row: a foreign key constraint fails` | `category_id` yang dikirim saat `create_product` / `update_product` tidak terdaftar di tabel `categories`. | Pastikan nilai `category_id` cocok dengan `id` yang ada di tabel `categories`. |
-| Produk tidak muncul di `get_product.php` | Produk sudah pernah dihapus melalui `delete_product.php` (`is_deleted = 1`). | Tambahkan `?include_deleted=1` atau panggil dengan `?id=<id_produk>` jika memang ingin melihat produk yang sudah di-soft-delete. |
-| `update_product.php` mengembalikan `404 Produk tidak ditemukan` | `id` tidak ada di database atau produk sudah berstatus `is_deleted = 1`. | Pastikan `id` benar dan produk masih aktif. |
-| `add_transaction.php` mengembalikan `400 Stok produk ... tidak mencukupi` | Jumlah pembelian melebihi `stock` saat ini (misalnya produk ID 3 pada seed data memiliki `stock = 0`). | Kurangi `quantity` atau tambahkan stok produk terlebih dahulu lewat `update_product.php`. |
-| `add_transaction.php` mengembalikan `400 Jumlah elemen quantities harus sama dengan jumlah elemen items` | Parameter `quantities` dikirim bersamaan dengan `items` namun panjangnya berbeda (misal `items=1,2,3` dan `quantities=5,2`). | Samakan jumlah elemen `items` dan `quantities`, atau gunakan format array of objects `[{"product_id":1,"quantity":5}]`. |
-| Error `CORS` saat memanggil API dari Ionic (`ionic serve`) | Server web gagal mengeksekusi PHP (fatal error sebelum header dikirim) atau salah URL endpoint. | Pastikan file diakses lewat URL server PHP (`http://localhost/...`), bukan `file://`, dan cek tab **Network** di DevTools. |
+| Gejala / Error                                                                                           | Penyebab Umum                                                                                                                | Solusi                                                                                                                           |
+| :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
+| `Connection failed: Access denied` atau `Unknown database`                                               | Kredensial di `connection.php` belum disesuaikan atau database belum dibuat.                                                 | Periksa `$servername`, `$username`, `$password`, `$dbname` di `connection.php` dan pastikan `db/database.sql` sudah di-import.   |
+| `Cannot add or update a child row: a foreign key constraint fails`                                       | `category_id` yang dikirim saat `create_product` / `update_product` tidak terdaftar di tabel `categories`.                   | Pastikan nilai `category_id` cocok dengan `id` yang ada di tabel `categories`.                                                   |
+| Produk tidak muncul di `get_product.php`                                                                 | Produk sudah pernah dihapus melalui `delete_product.php` (`is_deleted = 1`).                                                 | Tambahkan `?include_deleted=1` atau panggil dengan `?id=<id_produk>` jika memang ingin melihat produk yang sudah di-soft-delete. |
+| `update_product.php` mengembalikan `404 Produk tidak ditemukan`                                          | `id` tidak ada di database atau produk sudah berstatus `is_deleted = 1`.                                                     | Pastikan `id` benar dan produk masih aktif.                                                                                      |
+| `add_transaction.php` mengembalikan `400 Stok produk ... tidak mencukupi`                                | Jumlah pembelian melebihi `stock` saat ini (misalnya produk ID 3 pada seed data memiliki `stock = 0`).                       | Kurangi `quantity` atau tambahkan stok produk terlebih dahulu lewat `update_product.php`.                                        |
+| `add_transaction.php` mengembalikan `400 Jumlah elemen quantities harus sama dengan jumlah elemen items` | Parameter `quantities` dikirim bersamaan dengan `items` namun panjangnya berbeda (misal `items=1,2,3` dan `quantities=5,2`). | Samakan jumlah elemen `items` dan `quantities`, atau gunakan format array of objects `[{"product_id":1,"quantity":5}]`.          |
+| Error `CORS` saat memanggil API dari Ionic (`ionic serve`)                                               | Server web gagal mengeksekusi PHP (fatal error sebelum header dikirim) atau salah URL endpoint.                              | Pastikan file diakses lewat URL server PHP (`http://localhost/...`), bukan `file://`, dan cek tab **Network** di DevTools.       |

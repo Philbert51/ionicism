@@ -42,7 +42,7 @@ export class OrderPage implements OnInit {
   ngOnInit() {
     //this.refreshData();
     this.loadProducts();
-    //this.loadCart();
+    this.transactionService.loadCart();
 
   }
   ionViewWillEnter() {
@@ -164,17 +164,17 @@ export class OrderPage implements OnInit {
     if (qty >= p!!.stock) return;
 
     let isInCart = false;
-    for(let i = 0; i < this.transactionService.cart.items.length; i++){
-      if(p_productId == this.transactionService.cart.items[i].id){
+    for (let i = 0; i < this.transactionService.cart.items.length; i++) {
+      if (p_productId == this.transactionService.cart.items[i].id) {
         this.transactionService.cart.items[i].quantity++;
-          this.transactionService.cart.items[i].subtotal =
-            this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
-        
+        this.transactionService.cart.items[i].subtotal =
+          this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
+
         isInCart = true;
         break
       }
     }
-    if(isInCart == false){
+    if (isInCart == false) {
       this.transactionService.cart.items.push({
         id: p_productId,
         purchasePrice: p!!.purchasePrice,
@@ -200,17 +200,19 @@ export class OrderPage implements OnInit {
           if (p_productId == this.transactionService.cart.items[i].id) {
             this.transactionService.cart.items[i].quantity--;
             this.transactionService.cart.items[i].subtotal =
-            this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
-        
+              this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
+
           }
         }
       }
-      else{
+      else {
         // tidak melakukan apa pun karena jumlah sudah nol
         qty = qty;
         this.removeProduk(p_productId);
+        // tangani cart pada local storage, hapus item dari cart jika quantity = 0
       }
     }
+    this.transactionService.saveCart();
   }
 
 
@@ -244,6 +246,7 @@ export class OrderPage implements OnInit {
         // only call the service when the product really is in this cart
         if (this.transactionService.cart.items[i].id == p_productId) {
           this.transactionService.deleteitems(p_productId);
+          this.transactionService.saveCart();
         }
 
       }

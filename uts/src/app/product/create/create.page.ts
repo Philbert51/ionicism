@@ -34,6 +34,8 @@ export class CreatePage implements OnInit {
   isFirstHargaJual: boolean = true; // true sampai kolom harga jual pernah ditinggalkan
   isFirstStock: boolean = true; // true sampai kolom stok pernah ditinggalkan
 
+  isLoading: boolean = false; // true saat menunggu respon dari server, menampilkan spinner di tombol simpan
+
   // dipanggil saat kolom nama kehilangan fokus, sejak itu pesan error boleh tampil
   setIsFirstNamaProduk() {
     this.isFirstNamaProduk = false;
