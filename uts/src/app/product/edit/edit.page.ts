@@ -28,9 +28,10 @@ export class EditPage implements OnInit {
   hargaJual: number = 0; // harga jual produk
   stock: number = 0; // stok produk
 
-  imageUrl: string = ''; // alamat gambar produk, boleh dikosongkan
-  imageType: string = 'external'; // tipe gambar, bisa "external" atau "local", diisi dari account service dan terhubung dua arah ke radio button
-  base64: string = ''; // base64 string of the captured image
+  imageUrl: string = ''; // alamat gambar produk eksternal, boleh dikosongkan
+  imageType: string = 'external'; // tipe gambar, bisa "external" atau "local"
+  currentLocalPhotoUrl: string = ''; // URL foto produk lokal yang sudah tersimpan di server
+  base64: string = ''; // base64 string khusus untuk foto BARU yang diambil dari kamera
 
   deskripsi: string = ''; // deskripsi produk
 
@@ -119,8 +120,18 @@ export class EditPage implements OnInit {
             this.stock = product.stock;
 
             // url gambar dan kategori memakai nilai cadangan kalau produk tidak punya, yaitu teks kosong dan minus satu
-            this.imageUrl = product.imageUrl || '';
             this.selectedKategori = product.kategori || -1;
+            this.imageType = product.urlType || 'external';
+
+            if (this.imageType === 'local') {
+              this.currentLocalPhotoUrl = product.imageUrl || '';
+              this.imageUrl = '';
+              this.base64 = '';
+            } else {
+              this.imageUrl = product.imageUrl || '';
+              this.currentLocalPhotoUrl = '';
+              this.base64 = '';
+            }
           }
         });
         this.isLoading = false; // sembunyikan spinner di tombol simpan
@@ -134,6 +145,11 @@ export class EditPage implements OnInit {
         console.error(error.error?.message || error);
       }
     );
+  }
+
+  // preview foto lokal: prioritaskan foto baru dari kamera, jika belum ada tampilkan foto lokal lama dari server
+  get localPreview(): string {
+    return this.base64 || this.currentLocalPhotoUrl;
   }
 
   // memeriksa isian satu per satu, kalau semuanya benar produk diperbarui lalu kembali ke halaman produk
@@ -167,9 +183,24 @@ export class EditPage implements OnInit {
       // // kembali ke halaman daftar produk
       // this.router.navigate(['/product']);
 
-      const hasLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
-      const finalImageType = hasLocalPhoto ? 'local' : 'external';
-      const imageData = hasLocalPhoto ? this.base64 : this.imageUrl;
+      const hasNewLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
+      const hasExistingLocalPhoto = this.imageType === 'local' && this.currentLocalPhotoUrl.trim() !== '';
+
+      let finalImageType: string;
+      let imageData: string;
+
+      if (hasNewLocalPhoto) {
+        finalImageType = 'local';
+        imageData = this.base64;
+      } else if (hasExistingLocalPhoto) {
+        finalImageType = 'local';
+        imageData = this.currentLocalPhotoUrl;
+      } else {
+        // Jika radio 'Camera' dipilih tanpa memotret dan belum punya foto lokal lama, fallback ke 'external'
+        finalImageType = 'external';
+        this.imageType = 'external';
+        imageData = this.imageUrl.trim();
+      }
       this.isLoading = true; // tampilkan spinner di tombol simpan
 
       this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
@@ -195,8 +226,10 @@ export class EditPage implements OnInit {
 
         },
         (error) => {
-          console.error(error.error.message);
+          console.error(error?.error?.message || error);
           this.isLoading = false;
+          this.cdr.detectChanges();
+          alert('Gagal mengubah produk: ' + (error?.error?.message || 'Terjadi kesalahan koneksi'));
         }
       );
     }

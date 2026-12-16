@@ -93,11 +93,19 @@ try {
         $imageUrl = $saveResult['db_path'];
         $urlType = 'local';
     } else {
-        // Jika urlType 'local' tapi tidak ada base_64 maupun imageUrl, fallback ke 'external'
-        if ($urlType === 'local' && $imageUrl === '') {
-            $urlType = 'external';
+        if ($urlType === 'local') {
+            $isExistingLocalPath = ($imageUrl !== '') && (
+                !preg_match('#^https?://#i', $imageUrl) ||
+                preg_match('#^https?://[^/]+/simobile/assets/product/#i', $imageUrl)
+            );
+
+            if (!$isExistingLocalPath) {
+                // Fallback ke external jika tidak ada base_64 maupun path lokal produk yang valid
+                $urlType = 'external';
+            } else {
+                $imageUrl = ImagePathResolver::normalizeToDbPath($imageUrl, 'local');
+            }
         }
-        $imageUrl = ImagePathResolver::normalizeToDbPath($imageUrl, $urlType);
     }
 
     $stmt = $conn->prepare(

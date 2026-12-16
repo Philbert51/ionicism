@@ -124,12 +124,12 @@
     <ion-img [src]="imageUrl" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
   </div>
 
-  <div *ngIf="imageType === 'local' && base64 != ''">
-    <ion-img [src]="base64" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
+  <div *ngIf="imageType === 'local' && localPreview != ''">
+    <ion-img [src]="localPreview" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
   </div>
 
   <div
-    *ngIf="(imageType === 'external' && (imageUrl == '' || !checkProductLink(imageUrl))) || (imageType === 'local' && base64 == '')">
+    *ngIf="(imageType === 'external' && (imageUrl == '' || !checkProductLink(imageUrl))) || (imageType === 'local' && localPreview == '')">
     <ion-img src="https://ubaya.fun/no_image.jpg" alt="Preview Gambar" class="ion-margin preview-img"></ion-img>
   </div>
 

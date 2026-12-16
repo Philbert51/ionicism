@@ -592,7 +592,10 @@ Memperbarui seluruh field utama dari produk yang masih aktif (`is_deleted = 0`) 
 
    - Jika tidak ditemukan (ID tidak ada atau produk sudah di-soft-delete) -> mengembalikan HTTP `404`.
    - Pengecekan ini sengaja dilakukan terpisah dari `$stmt->affected_rows` agar saat pengguna menyimpan form tanpa mengubah nilai apa pun, API tetap mengembalikan `result: "success"` dan tidak salah melapor error.
-4. Menjalankan prepared statement update:
+4. Penanganan gambar produk:
+   - Jika `base_64` dikirim -> disimpan ke `assets/product/{id}.jpg`, kolom `imageUrl` diset ke `simobile/assets/product/{id}.jpg`, dan `urlType` menjadi `'local'`.
+   - Jika `urlType = 'local'` tanpa `base_64` -> apabila `imageUrl` sudah berupa path lokal produk (`/simobile/assets/product/...`), dinormalisasi menjadi `simobile/assets/product/{id}.jpg` oleh `ImagePathResolver::normalizeToDbPath`; apabila `imageUrl` kosong atau berupa URL eksternal pihak ketiga, otomatis fallback `urlType` ke `'external'`.
+5. Menjalankan prepared statement update:
    ```sql
    UPDATE products
    SET name = ?, description = ?, stock = ?, sellingPrice = ?, purchasePrice = ?,
@@ -600,7 +603,7 @@ Memperbarui seluruh field utama dari produk yang masih aktif (`is_deleted = 0`) 
    WHERE id = ? AND isDeleted = 0
    ```
    dengan tipe binding `"ssiiissii"`.
-5. Mengembalikan JSON sukses atau error.
+6. Mengembalikan JSON sukses atau error.
 
 #### Parameter yang Diterima (Body)
 

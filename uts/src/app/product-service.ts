@@ -178,9 +178,13 @@ export class ProductService {
     const name = (p_name ?? '').trim();
     const description = (p_description ?? '').trim();
     const image = (p_imageUrl ?? '').trim();
-    // Jika pilih 'local' (Camera) tapi tidak ada foto yang diambil, fallback ke 'external' (URL)
+    const isBase64Upload =
+      p_urlType === 'local' && image.startsWith('data:image/');
+    const isExistingLocal =
+      p_urlType === 'local' && !isBase64Upload && image !== '';
+    // Jika pilih 'local' (Camera) tapi tidak ada foto baru maupun foto lokal lama, fallback ke 'external' (URL)
     const urlType =
-      p_urlType === 'local' && image !== '' ? 'local' : 'external';
+      isBase64Upload || isExistingLocal ? 'local' : 'external';
     body.set('id', id.toString());
     body.set('name', name);
     body.set('description', description);
@@ -210,9 +214,10 @@ export class ProductService {
 
     body.set('urlType', urlType);
 
-    if (urlType === 'local') {
+    if (isBase64Upload) {
       body.set('base_64', image);
     } else {
+      // Untuk 'external' maupun mempertahankan foto 'local' yang sudah ada di server
       body.set('imageUrl', image);
     }
 
