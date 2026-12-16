@@ -20,6 +20,10 @@ export class LoginPage implements OnInit {
 
   // kosong, tidak ada yang perlu disiapkan saat halaman dibuat
   ngOnInit() {
+    if (this.accountService.isLogin) {
+      this.router.navigate(['/dashboard']);
+      return;
+    }
     this.cdr.detectChanges();
   }
 
