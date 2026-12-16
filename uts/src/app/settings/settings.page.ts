@@ -17,5 +17,9 @@ export class SettingsPage implements OnInit {
   ngOnInit() {
   }
 
+  saveTheme() {
+    localStorage.setItem("isDark", this.theme.isDark.toString())
+  }
+
 
 }

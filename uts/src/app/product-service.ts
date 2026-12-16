@@ -20,6 +20,11 @@ export class ProductService {
     return this.http.get("http://70.153.25.84/simobile/get_product.php");
   }
 
+  cekKoneksi(): Observable<any>{
+    return this.http.get("http://70.153.25.84/simobile/cek_koneksi.php");
+  }
+
+
 
   // // mengambil id produk terakhir, atau 0 kalau belum ada produk
   // getLastProductId(): number {

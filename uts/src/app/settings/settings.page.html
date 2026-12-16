@@ -16,7 +16,7 @@
 
   <ion-list>
     <ion-item>
-      <ion-checkbox [(ngModel)]="this.theme.isDark" [checked]="this.theme.isDark">Dark Mode</ion-checkbox>
+      <ion-checkbox (ionChange)="saveTheme()" [(ngModel)]="this.theme.isDark" [checked]="this.theme.isDark">Dark Mode</ion-checkbox>
     </ion-item>
   </ion-list>
 </ion-content>

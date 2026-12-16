@@ -10,7 +10,10 @@ export interface myProduct{
     purchasePrice: number,
     imageUrl: string,
     kategori: number,
-    urlType: string 
+    urlType: string,
+
+    isDeleted: boolean
+
 }
 
 @Service()
@@ -37,11 +40,15 @@ export class Dexieservice extends Dexie{
             const imageUrl = products[i].imageUrl
             const kategori = products[i].kategori
             const urlType = products[i].urlType
+            const isDeleted = products[i].isDeleted
+
            await this.myProducts.add({
                 id, name, 
                 description, stock, 
                 sellingPrice, purchasePrice, 
-                imageUrl, kategori, urlType 
+                imageUrl, kategori, urlType,
+                isDeleted
+
             });
         }
        

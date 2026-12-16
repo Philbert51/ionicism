@@ -5,6 +5,8 @@ import { AccountService } from '../account-service';
 import { AnimationController } from "@ionic/angular";
 import { ChangeDetectorRef } from '@angular/core';
 import { Dexieservice } from '../dexieservice';
+import { interval, Subscription } from 'rxjs';
+
 
 // halaman daftar produk dengan pencarian dan tombol hapus
 @Component({
@@ -14,10 +16,18 @@ import { Dexieservice } from '../dexieservice';
   standalone: false,
 })
 export class ProductPage implements OnInit {
+
+  offlineModeIntervalCheck: number = 5000; // ms
+
   products: any[] = []; // daftar produk yang tampil, diganti hasil pencarian saat sedang mencari
   originalProductList: any[] = []; // daftar lengkap disimpan terpisah supaya semua produk bisa dikembalikan saat pencarian dikosongkan
   searchQuery: string = ''; // teks di kotak pencarian, terhubung dua arah ke input
   productsLength : number = 0; // jumlah produk yang belum terhapus untuk tulisan jumlah produk, dihitung di ngoninit dan dikurangi saat menghapus
+
+  offlineMode: boolean = false;
+  offlineMessage: string = '';
+  timerSubscription: Subscription | undefined;
+
 
   // angular memberikan service, router, dan animctrl yang dipakai bersama, animctrl belum dipakai karena kode animasinya masih dijadikan komentar
   constructor(
@@ -58,7 +68,51 @@ export class ProductPage implements OnInit {
       return;
     }
     this.loadProducts();
+    this.startTimer();
+
   }
+
+
+  ionViewWillLeave() {
+
+    // deletes timer so no leak ghghghg
+    this.timerSubscription?.unsubscribe();
+  }
+
+  showOfflineNotification() {
+    this.offlineMessage = "OFFLINE MODE";
+    this.cdr.detectChanges();
+
+    const offlineInfo = document.querySelector(".info-offline") as HTMLElement;
+    this.animCtrl.create().addElement(offlineInfo).duration(700).fromTo("opacity", 0, 1).easing("ease-out").play();
+    this.animCtrl.create().addElement(offlineInfo).duration(500).fromTo("transform", "translate(-50%, -70px)", "translate(-50%, 0)").easing("ease-out").play();
+  }
+
+  startTimer() {
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      if (this.offlineMode && this.offlineMessage == '') {
+        this.showOfflineNotification();
+        this.dex.getAllProducts().then((data) => {
+          this.productService.product = data;
+          this.originalProductList = this.productService.product;
+          this.products = this.productService.product;
+          this.productsLength = this.getNotDeletedProductCount();
+          this.cdr.detectChanges();
+        });
+      }
+
+      this.offlineMode = true;
+      this.productService.cekKoneksi().subscribe(() => {
+        this.offlineMode = false;
+
+        if (this.offlineMessage != '') {
+          this.offlineMessage = '';
+          this.loadProducts();
+        }
+      });
+    });
+  }
+
 
   loadProducts() {
     this.productService.getAllProduct().subscribe(

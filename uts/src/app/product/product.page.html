@@ -17,6 +17,10 @@
   </div>
 </ion-header>
 
+<div *ngIf="offlineMessage" class="info-offline">
+  <h1>{{ offlineMessage }}</h1>
+</div>
+
 <ion-content [fullscreen]="false">
   <ion-header collapse="condense">
     <ion-toolbar>
