@@ -56,6 +56,11 @@ export class LocationPage implements OnInit {
   }
 
   ionViewWillEnter() {
+    if (!this.accountService.isLogin) {
+      this.router.navigate(['/login']);
+      return;
+    }
+    
     this.isLoading = true;
     this.cdr.detectChanges();
     // cek koneksi dulu

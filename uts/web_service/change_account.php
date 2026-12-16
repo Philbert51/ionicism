@@ -143,7 +143,19 @@ try {
         $finalProfilePicture = $saveResult['db_path'];
         $finalUrlType = 'local';
     } else {
-        $finalProfilePicture = ImagePathResolver::normalizeToDbPath($finalProfilePicture, $finalUrlType);
+        if ($finalUrlType === 'local') {
+            $isExistingLocalPath = ($finalProfilePicture !== '') && (
+                !preg_match('#^https?://#i', $finalProfilePicture) ||
+                preg_match('#^https?://[^/]+/simobile/assets/profile/#i', $finalProfilePicture)
+            );
+
+            if (!$isExistingLocalPath) {
+                // Fallback ke external agar URL eksternal lama tidak rusak menjadi path lokal fiktif
+                $finalUrlType = 'external';
+            } else {
+                $finalProfilePicture = ImagePathResolver::normalizeToDbPath($finalProfilePicture, 'local');
+            }
+        }
     }
 
     // 4. Simpan perubahan profil akun

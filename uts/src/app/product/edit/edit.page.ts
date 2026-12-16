@@ -196,6 +196,7 @@ export class EditPage implements OnInit {
         },
         (error) => {
           console.error(error.error.message);
+          this.isLoading = false;
         }
       );
     }

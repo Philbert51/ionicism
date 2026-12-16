@@ -46,27 +46,6 @@ export class OrderPage implements OnInit {
   ngOnInit() {
     //this.refreshData();
     // cek koneksi dulu
-    this.productService.cekKoneksi().subscribe(
-      (response) => {
-        this.offlineMode = false;
-        this.productService.getAllCategory().subscribe(
-          (response) => {
-            this.loadProducts();
-            this.transactionService.loadCart();
-          },
-          (error) => {
-            console.error(error.error?.message || error);
-            this.cdr.detectChanges();
-          },
-        );
-      },
-      (error) => {
-        console.error(error.error?.message || error);
-        this.offlineMode = true;
-        this.cdr.detectChanges();
-      }
-    );
-    this.startTimer();
   }
 
   ionViewWillLeave() {
@@ -99,6 +78,27 @@ export class OrderPage implements OnInit {
   }
 
   ionViewWillEnter() {
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        this.productService.getAllCategory().subscribe(
+          (response) => {
+            this.loadProducts();
+            this.transactionService.loadCart();
+          },
+          (error) => {
+            console.error(error.error?.message || error);
+            this.cdr.detectChanges();
+          },
+        );
+      },
+      (error) => {
+        console.error(error.error?.message || error);
+        this.offlineMode = true;
+        this.cdr.detectChanges();
+      }
+    );
+    this.startTimer();
     this.cdr.markForCheck();
   }
 

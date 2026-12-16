@@ -2030,7 +2030,7 @@ Memperbarui data profil akun (`username`, `profile_picture`, `url_type`, dan/ata
    - Jika gagal validasi -> HTTP `400`.
 3. Mengambil data user saat ini dengan `SELECT id, username, profile_picture, url_type FROM users WHERE id = ? LIMIT 1`; jika tidak ditemukan -> HTTP `404`.
 4. Jika `username` berubah, mengecek keunikan terhadap user lain (`SELECT id FROM users WHERE username = ? AND id != ? LIMIT 1`). Jika sudah dipakai user lain -> HTTP `409 Conflict`.
-5. **Upload Gambar Lokal (`base_64`)**: jika parameter `base_64` diisi, `ImagePathResolver::saveBase64Image($rawBase64, 'profile', $userId)` memvalidasi dan menyimpan gambar ke `assets/profile/{id}.jpg`, lalu otomatis mengisi kolom `profile_picture` di database menjadi `simobile/assets/profile/{id}.jpg` dan `url_type` menjadi `'local'`.
+5. **Upload Gambar Lokal (`base_64`)**: jika parameter `base_64` diisi, `ImagePathResolver::saveBase64Image($rawBase64, 'profile', $userId)` memvalidasi dan menyimpan gambar ke `assets/profile/{id}.jpg`, lalu otomatis mengisi kolom `profile_picture` di database menjadi `simobile/assets/profile/{id}.jpg` dan `url_type` menjadi `'local'`. Jika `url_type = 'local'` dikirim tanpa `base_64` dan `profile_picture` kosong atau masih berupa URL eksternal pihak ketiga, server otomatis melakukan fallback `url_type` menjadi `'external'` agar URL eksternal lama tidak rusak menjadi path lokal fiktif; sedangkan jika `profile_picture` sudah berupa path lokal (`/simobile/assets/profile/...`), path dinormalisasi oleh `ImagePathResolver::normalizeToDbPath`.
 6. Menyimpan perubahan via prepared statement:
    ```sql
    UPDATE users SET username = ?, profile_picture = ?, url_type = ? WHERE id = ?

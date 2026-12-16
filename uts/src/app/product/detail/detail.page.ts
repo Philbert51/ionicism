@@ -3,6 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../../product-service';
 import { Router } from '@angular/router';
 import { AccountService } from '../../account-service';
+import { ChangeDetectorRef } from '@angular/core';
 
 // halaman detail satu produk, id produk diambil dari parameter rute
 @Component({
@@ -14,7 +15,7 @@ import { AccountService } from '../../account-service';
 export class DetailPage implements OnInit {
 
   // angular memberikan route, service, router, dan account service yang dipakai bersama
-  constructor(private route: ActivatedRoute, private productService:ProductService, private router: Router, private accountService: AccountService) { }
+  constructor(private route: ActivatedRoute, private productService:ProductService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef) { }
 
   productId: number = 0; // id produk yang dibuka, diisi dari parameter rute
   product:any; // objek produk yang dibuka, diisi di ngoninit dan null kalau tidak ditemukan
@@ -33,8 +34,34 @@ export class DetailPage implements OnInit {
       this.productId = params['id'];
     });
 
-    // ambil produk berdasarkan id, hasilnya null kalau tidak ada
-    this.product = this.productService.getProductById(this.productId);
+    //cek apakah list produk sudah ada di service, kalau belum ambil dari server
+    if (this.productService.product.length === 0) {
+      this.productService.getAllProduct().subscribe(
+        (response) => {
+          this.productService.product = response as any[];
+          this.product = this.productService.getProductById(this.productId);
+          this.cdr.detectChanges();
+        },
+        (error) => {
+          console.error(error.error.message);
+        }
+      );
+    } else {
+      this.product = this.productService.getProductById(this.productId);
+    }
+
+    //cek kategori, kalau belum ambil dari server
+    if (this.productService.kategori.length === 0) {
+      this.productService.getAllCategory().subscribe(
+        (response) => {
+          this.productService.kategori = response as any[];
+          this.cdr.detectChanges();
+        },
+        (error) => {
+          console.error(error.error.message);
+        }
+      );
+    }
   }
 
   // mengubah id kategori menjadi nama kategori untuk ditampilkan

@@ -57,6 +57,11 @@ export class DashboardPage implements OnInit {
   }
 
   ionViewWillEnter() {
+    if (!this.accountService.isLogin) {
+      this.router.navigate(['/login']);
+      return;
+    }
+    
     this.isLoading = true;
     this.cdr.detectChanges();
     

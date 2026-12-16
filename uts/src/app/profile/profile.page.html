@@ -39,15 +39,15 @@
         </ion-avatar>
       </div>
 
-      <div class="profile-picture-container" *ngIf="imageType == 'local' && base64 != ''">
+      <div class="profile-picture-container" *ngIf="imageType == 'local' && localPreview != ''">
         <ion-avatar class="profile-picture">
-          <ion-img [src]="base64" alt="user profile picture">
+          <ion-img [src]="localPreview" alt="user profile picture">
           </ion-img>
         </ion-avatar>
       </div>
 
       <div class="profile-picture-container"
-        *ngIf="(imageType == 'external' && (url == '' || !isValid())) || (imageType == 'local' && base64 == '')">
+        *ngIf="(imageType == 'external' && (url == '' || !isValid())) || (imageType == 'local' && localPreview == '')">
         <ion-avatar class="profile-picture">
           <ion-img [src]="'https://ubaya.fun/no_image.jpg'" alt="user profile picture">
           </ion-img>

@@ -21,8 +21,9 @@ export class ProfilePage implements OnInit {
   confirmPassword: string = ''; // pengetikan ulang password baru, harus sama dengan newpassword
 
   imageType: string = 'external'; // tipe gambar, bisa "external" atau "local", diisi dari account service dan terhubung dua arah ke radio button
-  url: string = ''; // url foto profil, diisi dari account service dan terhubung dua arah ke textarea
-  base64: string = ''; // base64 string of the captured image
+  url: string = ''; // url foto profil eksternal, diisi dari account service dan terhubung dua arah ke textarea
+  currentLocalPhotoUrl: string = ''; // URL foto profil lokal yang sudah tersimpan di server (hanya untuk preview & mempertahankan foto lama)
+  base64: string = ''; // base64 string khusus untuk foto BARU yang diambil dari kamera
   isError: boolean = false; // true kalau ada error saat mengganti password, memunculkan chip error
   errormsg: string = ''; // pesan error yang ditampilkan di chip error, diisi saat ada error
 
@@ -86,10 +87,12 @@ export class ProfilePage implements OnInit {
             this.imageType = this.accService.user.url_type;
 
             if (this.imageType === 'local') {
-              this.base64 = this.accService.user.profile_picture;
+              this.currentLocalPhotoUrl = this.accService.user.profile_picture || '';
+              this.base64 = '';
               this.url = '';
             } else {
-              this.url = this.accService.user.profile_picture;
+              this.url = this.accService.user.profile_picture || '';
+              this.currentLocalPhotoUrl = '';
               this.base64 = '';
             }
             
@@ -144,51 +147,78 @@ export class ProfilePage implements OnInit {
     return url.test(this.url) || this.url == '';
   }
 
-  // menyimpan username dan foto profil ke account service
+  // preview foto lokal: prioritaskan foto baru hasil kamera, jika belum ada tampilkan foto lokal lama dari server
+  get localPreview(): string {
+    return this.base64 || this.currentLocalPhotoUrl;
+  }
+
+  // menyimpan username dan foto profil ke account service dalam satu request
   saveProfile() {
-    // username hanya disimpan kalau tidak kosong, kalau kosong chip error ditampilkan
-    if (this.username != '') {
-      this.isEmptyUsername = false;
-      this.accService.changeUsername(this.accService.user.id, this.username).subscribe(
-        (response) => {
-          // console.log(response);
-          alert('Berhasil menyimpan profil');
-        },
-        (error) => {
-          alert('Gagal menyimpan profil: ' + error.error.message);
-        }
-      );
-    } else {
+    const trimmedUsername = this.username.trim();
+    if (trimmedUsername === '') {
       this.isEmptyUsername = true;
+      this.cdr.detectChanges();
+      return;
+    }
+    this.isEmptyUsername = false;
+
+    const hasNewLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
+    const hasExistingLocalPhoto = this.imageType === 'local' && this.currentLocalPhotoUrl.trim() !== '';
+
+    let finalImageType: string;
+    let imageData: string;
+
+    if (hasNewLocalPhoto) {
+      finalImageType = 'local';
+      imageData = this.base64;
+    } else if (hasExistingLocalPhoto) {
+      finalImageType = 'local';
+      imageData = this.currentLocalPhotoUrl;
+    } else {
+      // Jika radio 'Camera' dipilih tanpa memotret dan belum punya foto lokal lama, fallback ke 'external'
+      finalImageType = 'external';
+      this.imageType = 'external';
+      imageData = this.url.trim();
     }
 
-    // foto profil disesuaikan dengan jenis gambar yang dipilih (local atau external)
-    if (this.imageType === 'local') {
-      this.accService.changeProfilePicture(this.accService.user.id, this.base64, 'local').subscribe(
-        (response) => {
-          // console.log(response);
-          alert('Berhasil menyimpan profil');
-        },
-        (error) => {
-          // console.error(error);
-          alert('Gagal menyimpan profil: ' + error.error.message);
-        }
-      );
-    } else if (this.isValid()) {
-      this.accService.changeProfilePicture(this.accService.user.id, this.url, 'external').subscribe(
-        (response) => {
-          // console.log(response);
-          alert('Berhasil menyimpan profil');
-        },
-        (error) => {
-          // console.error(error);
-          alert('Gagal menyimpan profil: ' + error.error.message);
-        }
-      );
-    } else {
-      // url tidak valid, jadi foto profil yang tersimpan dikosongkan
-      alert('URL foto profil tidak valid, foto profil dikosongkan');
+    if (finalImageType === 'external' && !this.isValid()) {
+      alert('URL foto profil tidak valid. Perbaiki URL atau kosongkan terlebih dahulu.');
+      this.cdr.detectChanges();
+      return;
     }
+
+    this.isLoading = true;
+    this.cdr.detectChanges();
+
+    this.accService
+      .updateProfile(this.accService.user.id, trimmedUsername, finalImageType, imageData)
+      .subscribe(
+        (response: any) => {
+          if (response?.data) {
+            this.accService.user = response.data;
+            this.username = response.data.username;
+            this.imageType = response.data.url_type;
+
+            if (this.imageType === 'local') {
+              this.currentLocalPhotoUrl = response.data.profile_picture || '';
+              this.base64 = '';
+              this.url = '';
+            } else {
+              this.url = response.data.profile_picture || '';
+              this.currentLocalPhotoUrl = '';
+              this.base64 = '';
+            }
+          }
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          alert('Berhasil menyimpan profil');
+        },
+        (error) => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          alert('Gagal menyimpan profil: ' + (error?.error?.message || 'Terjadi kesalahan koneksi'));
+        }
+      );
   }
 
   async captureImage() {

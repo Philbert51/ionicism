@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../../product-service';
 import { TransactionService } from '../../transaction-service';
+import {Router} from '@angular/router';
 
 // halaman keranjang, menampilkan isi satu transaksi yang belum selesai
 @Component({
@@ -31,7 +32,8 @@ export class CartPage implements OnInit {
   constructor(private route: ActivatedRoute,
     private productService: ProductService,
     private transactionService: TransactionService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private router: Router
   ) { }
 
   // dijalankan sekali saat halaman dibuat, dan ionic menyimpan halaman di cache, jadi nilai yang dihitung di sini bisa menjadi usang
@@ -273,6 +275,7 @@ export class CartPage implements OnInit {
       alert("Keranjang masih kosong");
       return;
     }
+
     let items = []
 
     for (let i = 0; i < this.cartProducts.length; i++) {
@@ -315,6 +318,9 @@ export class CartPage implements OnInit {
 
         this.cartProducts = [];
         this.refreshCart();
+        this.cdr.detectChanges();
+        // arahin ke halaman history transaksi
+        this.router.navigate(['/transactionhistory']);
       }, error =>{
         alert("Tambah transaksi gagal");
         console.log(error);

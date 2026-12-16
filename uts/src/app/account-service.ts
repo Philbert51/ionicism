@@ -78,18 +78,56 @@ export class AccountService {
   changeProfilePicture(userId: number, url: string, url_type: string) {
     const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
     const body = new URLSearchParams();
-    body.set('user_id', userId.toString());
-    body.set('url_type', url_type);
+    const trimmedUrl = (url ?? '').trim();
+    const isBase64Upload = url_type === 'local' && trimmedUrl.startsWith('data:image/');
 
-    if (url_type === 'local') {
-      body.set('base_64', url);
-    } else if (url_type === 'external') {
-      body.set('profile_picture', url);
+    body.set('user_id', userId.toString());
+
+    if (isBase64Upload) {
+      body.set('url_type', 'local');
+      body.set('base_64', trimmedUrl);
+    } else if (url_type === 'local' && trimmedUrl !== '') {
+      body.set('url_type', 'local');
+      body.set('profile_picture', trimmedUrl);
+    } else {
+      body.set('url_type', 'external');
+      body.set('profile_picture', trimmedUrl);
     }
 
     const urlEncodedData = body.toString();
 
     return this.http.post("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/change_account.php", urlEncodedData, { headers });
+  }
+
+  // memperbarui username dan foto profil sekaligus dalam satu request ke change_account.php
+  updateProfile(userId: number, username: string, urlType: string, imageValue: string): Observable<any> {
+    const headers = new HttpHeaders({ 'Content-Type': 'application/x-www-form-urlencoded' });
+    const body = new URLSearchParams();
+    const trimmedUsername = (username ?? '').trim();
+    const trimmedImage = (imageValue ?? '').trim();
+    const isBase64Upload = urlType === 'local' && trimmedImage.startsWith('data:image/');
+
+    body.set('user_id', userId.toString());
+    body.set('username', trimmedUsername);
+
+    if (isBase64Upload) {
+      body.set('url_type', 'local');
+      body.set('base_64', trimmedImage);
+    } else if (urlType === 'local' && trimmedImage !== '') {
+      // Pertahankan foto lokal yang sudah tersimpan di server tanpa mengirim ulang base_64
+      body.set('url_type', 'local');
+      body.set('profile_picture', trimmedImage);
+    } else {
+      // Fallback ke external jika tidak ada foto baru maupun foto lokal sebelumnya
+      body.set('url_type', 'external');
+      body.set('profile_picture', trimmedImage);
+    }
+
+    return this.http.post(
+      "https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/change_account.php",
+      body.toString(),
+      { headers }
+    );
   }
 
   // mengambil username akun saat ini

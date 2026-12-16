@@ -40,6 +40,7 @@ export class LoginPage implements OnInit {
     this.productService.cekKoneksi().subscribe(
       (response) => {
         this.offlineMode = false;
+        this.cdr.detectChanges();
       },
       (error) => {
         this.offlineMode = true;
@@ -101,6 +102,8 @@ export class LoginPage implements OnInit {
 
   // jalan sebelum halaman ditinggalkan, kartu dan judul dibuat transparan lagi
   ionViewWillLeave() {
+    // deletes timer so no leak ghghghg
+    this.timerSubscription?.unsubscribe();
     // ambil lagi elemen kartu login dan judul dari dom
     const loginCard = document.querySelector(".login-card") as HTMLElement; // as HTMLElement = trust me bro it will never be null
     const headerText = document.querySelector(".header-section") as HTMLElement;
@@ -108,9 +111,6 @@ export class LoginPage implements OnInit {
     // opacity diatur lewat style langsung, nilainya berupa teks
     loginCard.style.opacity = "0";
     headerText.style.opacity = "0";
-
-    // deletes timer so no leak ghghghg
-    this.timerSubscription?.unsubscribe();
   }
 
   // memeriksa username dan password lewat account service, kalau cocok pindah ke dashboard, kalau tidak tampilkan peringatan

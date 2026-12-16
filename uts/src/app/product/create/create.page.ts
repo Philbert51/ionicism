@@ -89,6 +89,7 @@ export class CreatePage implements OnInit {
         this.productService.kategori = response as any[];
         // ambil referensi daftar kategori dari service
         this.kategoriList = this.productService.kategori;
+        this.cdr.detectChanges(); // pastikan daftar kategori muncul sebelum menunggu respon server
       },
       (error) => {
         console.error(error.error.message);
@@ -154,6 +155,7 @@ export class CreatePage implements OnInit {
         },
         (error) => {
           console.error(error.error.message);
+          this.isLoading = false;
         }
       );
     }
