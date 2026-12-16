@@ -391,49 +391,19 @@ export class TransactionService {
         return this.http.post('http://70.153.25.84/simobile/add_transaction.php', body.toString(), { headers});
     }
     // Andrea add get methods
-    getTransactionToday(): Transactions[] {
-        // mengambil transaksi yang sudah selesai pada hari ini
-        // returns only the transactions made today
-        var result: Transactions[] = []; // menampung transaksi yang cocok, diisi di dalam perulangan
-        var today = new Date(); // tanggal dan waktu saat ini, dipakai sebagai pembanding
-
-        // periksa semua transaksi satu per satu
-        for (let i in this.transactions) {
-            // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-            if (this.transactions[i].isCompleted) {
-                let date = this.transactions[i].tanggal;
-
-                // tanggal, bulan dan tahun harus cocok semuanya, kalau hanya tanggal yang dicek maka bulan lain ikut cocok
-                // day, month and year must all match, checking only the day would also match other months
-                if (date.getDate() == today.getDate() && date.getMonth() == today.getMonth() && date.getFullYear() == today.getFullYear()) {
-                    result.push(this.transactions[i]);
-                }
-            }
-        }
-        return result;
+    getTransactionToday(): Observable<any> {
+        // Update menggunakan API
+        return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_transaction.php?today=1");
     }
-    getTransactionFiltered(filterMonth: number, filterYear: number): Transactions[] {
-        // mengambil transaksi yang sudah selesai pada satu bulan dan tahun tertentu
-        // peringatan: bulan dihitung dari nol, jadi januari adalah 0
-        // returns the transactions of one month and year
-        // warning: the month is zero based, so january is 0
-        var result: Transactions[] = []; // menampung transaksi yang cocok, diisi di dalam perulangan
 
-        // periksa semua transaksi satu per satu
-        for (let i in this.transactions) {
-            // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-            if (this.transactions[i].isCompleted) {
-                let month = this.transactions[i].tanggal.getMonth();
-                let year = this.transactions[i].tanggal.getFullYear();
-
-                // ambil transaksi hanya kalau bulan dan tahunnya sama dengan filter
-                if (month == filterMonth && year == filterYear) {
-                    result.push(this.transactions[i]);
-                }
-            }
-        }
-        return result;
+    getTransactionFiltered(filterMonth: number, filterYear: number): Observable<any> {
+        return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_transaction.php?month=" + filterMonth + "&year=" + filterYear);
     }
+
+    getTransactionByIdAPI(id: number): Observable<any> {
+        return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_transaction.php?id=" + id);
+    }
+
     getTransactionById(id: number) {
         // memakai perbandingan longgar, jadi id berupa string dari route tetap cocok dengan id berupa angka
         // loose comparison, so a string id coming from the route still matches a number id
@@ -447,141 +417,11 @@ export class TransactionService {
         return null; // no transaction has this id
     }
 
-
-// UAS - Dashboard Methods
+    // UAS - Dashboard Methods
     getDashboardSummary() {
-        return this.http.get("http://70.153.25.84/simobile/get_dashboard.php");
+        return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_dashboard.php");
     }
-// ===
-
-// UTS - Dashboard Methods
-    // Andrea add method utk hitung pendapatan, jumlah transaksi, keuntungan di hari ini atau periode tertentu
-    countRevenue(forToday: boolean, filterMonth: number = -1, filterYear: number = -1): number {
-        // menjumlahkan total transaksi yang sudah selesai dalam satu periode
-        // kalau parameter pertama true maka hanya hari ini yang dihitung dan bulan serta tahun diabaikan
-        // adds up the totals of the transactions in a period
-        // when the first flag is true only today counts and the month and year are ignored
-        let total = 0; // hasil penjumlahan, mulai dari nol
-
-        // cabang untuk hari ini
-        if (forToday) {
-            const today = new Date(); // tanggal dan waktu saat ini, dipakai sebagai pembanding
-
-            // periksa semua transaksi satu per satu
-            for (let i in this.transactions) {
-                // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-                if (this.transactions[i].isCompleted) {
-                    let date = this.transactions[i].tanggal;
-
-                    // tanggal, bulan dan tahun harus cocok semuanya
-                    if (date.getDate() == today.getDate() && date.getMonth() == today.getMonth() && date.getFullYear() == today.getFullYear()) {
-                        total += this.transactions[i].totalTransaksi;
-                    }
-                }
-            }
-        }
-
-        // cabang untuk periode bulan dan tahun
-        // else is the month and year period
-        else {
-            for (let i in this.transactions) {
-                // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-                if (this.transactions[i].isCompleted) {
-                    let date = this.transactions[i].tanggal;
-
-                    // di cabang ini cukup bulan dan tahun yang dicek
-                    if (date.getMonth() == filterMonth && date.getFullYear() == filterYear) {
-                        total += this.transactions[i].totalTransaksi;
-                    }
-                }
-            }
-        }
-        return total;
-    }
-    countNumberOfTransactions(forToday: boolean, filterMonth: number = -1, filterYear: number = -1): number {
-        // menghitung jumlah transaksi yang sudah selesai dalam satu periode, aturan periodenya sama dengan fungsi pendapatan
-        // counts the transactions in a period, same period rules as the revenue method
-        let count = 0; // jumlah transaksi yang cocok, mulai dari nol
-
-        // cabang untuk hari ini
-        if (forToday) {
-            const today = new Date(); // tanggal dan waktu saat ini, dipakai sebagai pembanding
-
-            // periksa semua transaksi satu per satu
-            for (let i in this.transactions) {
-                // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-                if (this.transactions[i].isCompleted) {
-                    let date = this.transactions[i].tanggal;
-
-                    // tanggal, bulan dan tahun harus cocok semuanya
-                    if (date.getDate() == today.getDate() && date.getMonth() == today.getMonth() && date.getFullYear() == today.getFullYear()) {
-                        // tambah satu untuk setiap transaksi yang cocok
-                        count++;
-                    }
-                }
-            }
-        }
-
-        // cabang untuk periode bulan dan tahun
-        else {
-            for (let i in this.transactions) {
-                // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-                if (this.transactions[i].isCompleted) {
-                    let date = this.transactions[i].tanggal;
-                    if (date.getMonth() == filterMonth && date.getFullYear() == filterYear) {
-                        count++;
-                    }
-                }
-            }
-        }
-        return count;
-    }
-    countProfit(forToday: boolean, filterMonth: number = -1, filterYear: number = -1) {
-        // menghitung keuntungan transaksi yang sudah selesai: harga jual dikurangi harga beli, dikali jumlah, lalu dijumlahkan untuk setiap barang
-        // profit is selling price minus purchase price, times the quantity, added up over every item
-        let profit = 0; // total keuntungan, mulai dari nol
-
-        // cabang untuk hari ini
-        if (forToday) {
-            const today = new Date(); // tanggal dan waktu saat ini, dipakai sebagai pembanding
-
-            // periksa semua transaksi satu per satu
-            for (let i in this.transactions) {
-                // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-                if (this.transactions[i].isCompleted) {
-                    let date = this.transactions[i].tanggal;
-
-                    // tanggal, bulan dan tahun harus cocok semuanya
-                    if (date.getDate() == today.getDate() && date.getMonth() == today.getMonth() && date.getFullYear() == today.getFullYear()) {
-                        // periksa setiap barang di dalam transaksi
-                        for (let j in this.transactions[i].items) {
-                            let product = this.transactions[i].items[j];
-
-                            // tambahkan keuntungan dari satu baris barang
-                            profit += (product.sellingPrice - product.purchasePrice) * product.quantity;
-                        }
-                    }
-                }
-            }
-        }
-
-        // cabang untuk periode bulan dan tahun
-        else {
-            for (let i in this.transactions) {
-                // ambil hanya transaksi yang COMPLETED (bukan status masih cart)
-                if (this.transactions[i].isCompleted) {
-                    let date = this.transactions[i].tanggal;
-                    if (date.getMonth() == filterMonth && date.getFullYear() == filterYear) {
-                        for (let j in this.transactions[i].items) {
-                            let product = this.transactions[i].items[j];
-                            profit += (product.sellingPrice - product.purchasePrice) * product.quantity;
-                        }
-                    }
-                }
-            }
-        }
-        return profit;
-    }
+    // ===
 
     // mencari items terlaris, hasilnya berisi id items dan jumlah terjual, atau null kalau tidak ada penjualan
     // Andrea add method utk ambil items terlaris hr ini dan all time
@@ -696,7 +536,7 @@ export class TransactionService {
             return result;
         }
     }
-// ===
+    // ===
 
     // menambahkan items ke keranjang aktif, kalau items sudah ada maka jumlahnya yang ditambah
     //abi add method tambah ke items

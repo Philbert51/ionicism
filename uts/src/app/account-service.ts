@@ -33,11 +33,11 @@ export class AccountService {
     body.set('password', pass_);
     const urlEncodedData = body.toString();
 
-    return this.http.post("http://70.153.25.84/simobile/login.php", urlEncodedData, { headers });
+    return this.http.post("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/login.php", urlEncodedData, { headers });
   }
 
   refreshUserData(userId: number): Observable<any> {
-    return this.http.get("http://70.153.25.84/simobile/get_profile.php?user_id=" + userId);
+    return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_profile.php?user_id=" + userId);
   }
 
   // mengganti password kalau password lama benar, mengembalikan true kalau berhasil
@@ -59,7 +59,7 @@ export class AccountService {
     body.set('new_password', newPass_);
     const urlEncodedData = body.toString();
 
-    return this.http.post("http://70.153.25.84/simobile/change_password.php", urlEncodedData, { headers });
+    return this.http.post("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/change_password.php", urlEncodedData, { headers });
   }
 
   // mengganti username akun
@@ -71,7 +71,7 @@ export class AccountService {
     body.set('username', username);
     const urlEncodedData = body.toString();
 
-    return this.http.post("http://70.153.25.84/simobile/change_account.php", urlEncodedData, { headers });
+    return this.http.post("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/change_account.php", urlEncodedData, { headers });
   }
 
   // mengganti url foto profil akun
@@ -89,7 +89,7 @@ export class AccountService {
 
     const urlEncodedData = body.toString();
 
-    return this.http.post("http://70.153.25.84/simobile/change_account.php", urlEncodedData, { headers });
+    return this.http.post("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/change_account.php", urlEncodedData, { headers });
   }
 
   // mengambil username akun saat ini

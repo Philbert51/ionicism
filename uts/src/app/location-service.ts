@@ -7,6 +7,6 @@ export class LocationService {
     private http = inject(HttpClient);
 
     getAllLocations():Observable<any> {
-        return this.http.get("http://70.153.25.84/simobile/get_location.php");
+        return this.http.get("https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/get_location.php");
     }
 }

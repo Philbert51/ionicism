@@ -39,13 +39,22 @@
     </ion-content>
   </ion-menu>
 
+
   <div class="ion-page" id="main-content">
-    <div style="position: relative; flex: 1;">
+    <div style="position: relative; flex: 1;" *ngIf="!showSplash">
       <ion-router-outlet></ion-router-outlet>
     </div>
 
+    <!-- Custom Splash Screen -->
+    <div class="custom-splash" *ngIf="showSplash">
+      <div class="splash-content">
+        <img src="assets/icon/icon-512x512.png" alt="Logo SIMOBILE" class="splash-logo" />
+        <h1 class="splash-title">SIMOBILE</h1>
+      </div>
+    </div>
+
     <!-- ion footer pengganti ion tabs agar tidak konflik -->
-    <ion-footer *ngIf="accountService.isLogin">
+    <ion-footer *ngIf="accountService.isLogin && !showSplash">
       <ion-tab-bar>
         <ion-tab-button routerLink="/dashboard" routerLinkActive="tab-selected">
           <ion-icon name="home"></ion-icon>

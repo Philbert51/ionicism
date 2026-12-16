@@ -20,25 +20,25 @@
     <ion-list lines="none">
       <ion-item lines="full">
         <ion-text color="primary">
-          <h3>{{ formatDate(transaction.tanggal) }}</h3>
+          <h3>{{ formatDate(transaction[0].tanggal) }}</h3>
         </ion-text>
       </ion-item>
       <ion-item>
-        <ion-label><b>{{ transaction.produk.length }} Produk:</b></ion-label>
+        <ion-label><b>{{ transaction[0].items.length }} Produk:</b></ion-label>
       </ion-item>
     </ion-list>
 
-    <ion-card *ngFor="let item of transaction.produk; let i = index" class="card-style">
+    <ion-card *ngFor="let item of transaction[0].items; let i = index" class="card-style">
       <ion-item lines="none">
-        <ion-img *ngIf="productDetail[i].imageUrl != ''" [src]="productDetail[i].imageUrl" class="img-box"></ion-img>
+        <ion-img *ngIf="item.imageUrl != ''" [src]="item.imageUrl" class="img-box"></ion-img>
 
-        <ion-img *ngIf="productDetail[i].imageUrl == ''" src="https://ubaya.fun/no_image.jpg" class="img-box"></ion-img>
+        <ion-img *ngIf="item.imageUrl == ''" src="https://ubaya.fun/no_image.jpg" class="img-box"></ion-img>
         <div>
-          <ion-label><b>{{ productDetail[i].name }}</b></ion-label>
-          <ion-label>Harga Beli: Rp {{ item.purchasePrice | number }}</ion-label>
-          <ion-label>Harga Jual: Rp {{ item.sellingPrice | number }}</ion-label>
+          <ion-label><b>{{ item.product_name }}</b></ion-label>
+          <ion-label>Harga Beli: Rp {{ item.purchase_price | number }}</ion-label>
+          <ion-label>Harga Jual: Rp {{ item.selling_price | number }}</ion-label>
           <ion-label>Quantity: {{ item.quantity }}</ion-label>
-          <ion-label>Subtotal: Rp {{ item.subtotal }}</ion-label>
+          <ion-label>Subtotal: Rp {{ item.subtotal | number}}</ion-label>
         </div>
       </ion-item>
     </ion-card>
@@ -48,10 +48,10 @@
         <ion-label>Jumlah Item: {{ countItemsQtyTotal() }}</ion-label>
       </ion-item>
       <ion-item>
-        <ion-label>Total Transaksi: Rp {{ transaction.totalTransaksi | number}}</ion-label>
+        <ion-label>Total Transaksi: Rp {{ transaction[0].total_transaksi | number}}</ion-label>
       </ion-item>
       <ion-item>
-        <ion-label>Total Keuntungan: Rp {{ countTotalProfit() | number}}</ion-label>
+        <ion-label>Total Keuntungan: Rp {{ transaction[0].total_profit | number}}</ion-label>
       </ion-item>
     </ion-list>
   </div>
