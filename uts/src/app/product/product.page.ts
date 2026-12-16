@@ -118,21 +118,16 @@ export class ProductPage implements OnInit {
           // Jika sebelumnya offline, maka kita harus memuat ulang data produk dari server
           if (this.offlineMode) {
             this.offlineMode = false;
-            if (this.productService.kategori.length === 0) {
-              this.productService.getAllCategory().subscribe(
-                (response) => {
-                  this.productService.kategori = response as any[];
-                  this.loadProducts();
-                  this.cdr.detectChanges();
-                },
-                (error) => {
-                  console.error(error.error.message);
-                }
-              );
-            } else {
-              this.loadProducts();
-            }
-            this.cdr.detectChanges();
+            this.productService.getAllCategory().subscribe(
+              (response) => {
+                this.productService.kategori = response as any[];
+                this.loadProducts();
+                this.cdr.detectChanges();
+              },
+              (error) => {
+                console.error(error.error.message);
+              }
+            );
           }
         },
         (error) => {
