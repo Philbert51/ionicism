@@ -13,6 +13,7 @@
       <ion-title size="large">Keranjang</ion-title>
     </ion-toolbar>
   </ion-header>
+  
   <div class="stickUp">
     <ion-label>Total: {{total}}</ion-label>
     <div>
@@ -20,6 +21,7 @@
         TRANSAKSI</ion-button>
     </div>
   </div>
+
   <div *ngFor="let produk of listOfProducts; let i = index">
     <ion-card class="card-style">
       <div>
