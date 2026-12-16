@@ -5,12 +5,15 @@
     </ion-buttons>
     <ion-title>Daftar Produk</ion-title>
   </ion-toolbar>
+  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+    Anda sedang offline, beberapa fitur mungkin tidak tersedia.
+  </ion-item>
 
   <!-- Indikator halus untuk refresh ke-2, ke-3, dst. -->
   <ion-progress-bar *ngIf="isLoading && !isFirstLoading" type="indeterminate"></ion-progress-bar>
 
   <div class="header-action">
-    <ion-button routerLink="/product/create" expand="block" size="medium" class="ion-margin-bottom">
+    <ion-button routerLink="/product/create" [disabled]="offlineMode" expand="block" size="medium" class="ion-margin-bottom">
       <ion-icon name="add-outline"></ion-icon>
       Tambah Produk
     </ion-button>
@@ -19,10 +22,6 @@
       placeholder="Cari produk..." label="Cari produk..." [(ngModel)]="searchQuery" class="search-box"></ion-input>
   </div>
 </ion-header>
-
-<div *ngIf="offlineMessage" class="info-offline">
-  <h1>{{ offlineMessage }}</h1>
-</div>
 
 <ion-content [fullscreen]="false">
   <ion-header collapse="condense">
@@ -77,7 +76,7 @@
               <ion-row class="ion-no-padding">
                 <!-- Kolom Kiri untuk Ubah -->
                 <ion-col size="6" class="btnUbah">
-                  <ion-button expand="block" routerLink="/product/edit/{{product.id}}">
+                  <ion-button [disabled]="offlineMode" expand="block" routerLink="/product/edit/{{product.id}}">
                     <ion-icon name="create-outline" slot="start"></ion-icon>
                     Ubah
                   </ion-button>
@@ -85,7 +84,7 @@
 
                 <!-- Kolom Kanan untuk Hapus -->
                 <ion-col size="6" class="btnHapus">
-                  <ion-button expand="block" color="danger" (click)="deleteProduct(product.id)">
+                  <ion-button [disabled]="offlineMode" expand="block" color="danger" (click)="deleteProduct(product.id)">
                     <ion-icon name="trash-outline" slot="start"></ion-icon>
                     Hapus
                   </ion-button>

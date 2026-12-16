@@ -1,6 +1,6 @@
 import { Service, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, timeout } from 'rxjs';
 
 // satu instance dipakai bersama oleh semua halaman, jadi data produk sama di seluruh aplikasi
 @Service()
@@ -21,7 +21,7 @@ export class ProductService {
   }
 
   cekKoneksi(): Observable<any>{
-    return this.http.get("http://70.153.25.84/simobile/cek_koneksi.php");
+    return this.http.get("http://70.153.25.84/simobile/cek_koneksi.php").pipe(timeout(5000));
   }
 
 

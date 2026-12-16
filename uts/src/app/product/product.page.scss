@@ -85,17 +85,6 @@ ion-header {
   margin: 1rem;
 }
 
-.info-offline {
-  position: absolute;
-  top: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  background-color: var(--ion-card-background, var(--ion-background-color, #ffffff));
-}
-
 .search-box {
   color: var(--ion-color-dark);
 }

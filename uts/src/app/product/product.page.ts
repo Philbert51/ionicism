@@ -17,7 +17,6 @@ import { LoadingController } from '@ionic/angular'; // LoadingController untuk m
   standalone: false,
 })
 export class ProductPage implements OnInit {
-
   offlineModeIntervalCheck: number = 5000; // ms
 
   products: any[] = []; // daftar produk yang tampil, diganti hasil pencarian saat sedang mencari
@@ -26,11 +25,9 @@ export class ProductPage implements OnInit {
   productsLength: number = 0; // jumlah produk yang belum terhapus untuk tulisan jumlah produk, dihitung di ngoninit dan dikurangi saat menghapus
 
   offlineMode: boolean = false;
-  offlineMessage: string = '';
   timerSubscription: Subscription | undefined;
 
-
-  // angular memberikan service, router, dan animctrl yang dipakai bersama, animctrl belum dipakai karena kode animasinya masih dijadikan komentar
+  // angular memberikan service, router, dan animctrl yang dipakai bersama, 
   constructor(
     private productService: ProductService,
     private router: Router,
@@ -49,7 +46,7 @@ export class ProductPage implements OnInit {
       message: 'Memuat...',
     });
 
-    loading.present();
+    await loading.present();
   }
 
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
@@ -60,16 +57,6 @@ export class ProductPage implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-
-    this.productService.getAllCategory().subscribe(
-      (response) => {
-        // console.log(response);
-        this.productService.kategori = response as any[];
-      },
-      (error) => {
-        console.error(error.error.message);
-      },
-    );
   }
 
   ionViewWillEnter() {
@@ -78,31 +65,25 @@ export class ProductPage implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
-    this.loadProducts();
-    this.startTimer();
 
-  }
-
-
-  ionViewWillLeave() {
-
-    // deletes timer so no leak ghghghg
-    this.timerSubscription?.unsubscribe();
-  }
-
-  showOfflineNotification() {
-    this.offlineMessage = "OFFLINE MODE";
-    this.cdr.detectChanges();
-
-    const offlineInfo = document.querySelector(".info-offline") as HTMLElement;
-    this.animCtrl.create().addElement(offlineInfo).duration(700).fromTo("opacity", 0, 1).easing("ease-out").play();
-    this.animCtrl.create().addElement(offlineInfo).duration(500).fromTo("transform", "translate(-50%, -70px)", "translate(-50%, 0)").easing("ease-out").play();
-  }
-
-  startTimer() {
-    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
-      if (this.offlineMode && this.offlineMessage == '') {
-        this.showOfflineNotification();
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        this.productService.getAllCategory().subscribe(
+          (response) => {
+            // console.log(response);
+            this.productService.kategori = response as any[];
+            this.loadProducts();
+          },
+          (error) => {
+            console.error(error.error.message);
+          },
+        );
+      },
+      (error) => {
+        // console.error(error);
+        this.offlineMode = true;
         this.dex.getAllProducts().then((data) => {
           this.productService.product = data;
           this.originalProductList = this.productService.product;
@@ -110,17 +91,61 @@ export class ProductPage implements OnInit {
           this.productsLength = this.getNotDeletedProductCount();
           this.cdr.detectChanges();
         });
-      }
+      },
+    );
+    this.startTimer();
+  }
 
-      this.offlineMode = true;
-      this.productService.cekKoneksi().subscribe(() => {
-        this.offlineMode = false;
 
-        if (this.offlineMessage != '') {
-          this.offlineMessage = '';
-          this.loadProducts();
+  ionViewWillLeave() {
+    // deletes timer so no leak ghghghg
+    this.timerSubscription?.unsubscribe();
+  }
+
+  startTimer() {
+    this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
+    
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      // console.clear();
+      // cek koneksinya dulu
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          // cek apakah status sebelumnya online atau offline. Kalau sebelumnya online, tidak perlu dijalankan
+          // Jika sebelumnya offline, maka kita harus memuat ulang data produk dari server
+          if (this.offlineMode) {
+            this.offlineMode = false;
+            if (this.productService.kategori.length === 0) {
+              this.productService.getAllCategory().subscribe(
+                (response) => {
+                  this.productService.kategori = response as any[];
+                  this.loadProducts();
+                  this.cdr.detectChanges();
+                },
+                (error) => {
+                  console.error(error.error.message);
+                }
+              );
+            } else {
+              this.loadProducts();
+            }
+            this.cdr.detectChanges();
+          }
+        },
+        (error) => {
+          // console.error(error);
+          // cek apakah status sebelumnya online atau offline. Kalau sebelumnya offline, tidak perlu dijalankan
+          if (!this.offlineMode) {
+            this.offlineMode = true;
+            this.dex.getAllProducts().then((data) => {
+              this.productService.product = data;
+              this.originalProductList = this.productService.product;
+              this.products = this.productService.product;
+              this.productsLength = this.getNotDeletedProductCount();
+              this.cdr.detectChanges();
+            });
+          }
         }
-      });
+      );
     });
   }
 
@@ -141,16 +166,21 @@ export class ProductPage implements OnInit {
         this.productsLength = this.getNotDeletedProductCount();
 
         this.isLoading = false;
+        if (this.isFirstLoading) {
+          this.loadingCtrl.dismiss();
+        }
         this.isFirstLoading = false;
-        this.loadingCtrl.dismiss();
 
         this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
         this.saveToDB(this.originalProductList);
       },
       (error) => {
         this.isLoading = false;
-        console.error(error.error?.message || error);
-        this.loadingCtrl.dismiss();
+        // console.error(error.error?.message || error);
+        if (this.isFirstLoading) {
+          this.loadingCtrl.dismiss();
+        }
+        this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
       },
     );
   }
@@ -212,7 +242,7 @@ export class ProductPage implements OnInit {
             deletedCard.remove();
           },
           (error) => {
-            console.error(error.error.message);
+            // console.error(error.error.message);
           },
         );
       });
