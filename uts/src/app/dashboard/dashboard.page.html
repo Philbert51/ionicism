@@ -5,10 +5,12 @@
     </ion-buttons>
     <ion-title>Dashboard</ion-title>
   </ion-toolbar>
-
+  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+    Anda sedang offline, beberapa fitur mungkin tidak tersedia.
+  </ion-item>
 </ion-header>
 
-<ion-content [fullscreen]="true">
+<ion-content [fullscreen]="false">
   <ion-header collapse="condense">
 
     <ion-toolbar>
@@ -34,7 +36,7 @@
             </div>
             <div class="card-number">
               <!-- replace koma agar dengan tanda koma -->
-              <ion-text>Rp{{ todaysRevenue | number}}</ion-text>
+              <ion-text>Rp{{ offlineMode ? ' -' : todaysRevenue | number }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -50,7 +52,7 @@
               <ion-text>Keuntungan</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>Rp{{ todaysProfit | number}}</ion-text>
+              <ion-text>Rp{{ offlineMode ? ' -' : todaysProfit | number }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -66,7 +68,7 @@
               <ion-text>Item Terjual</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>{{ todaysItemsSold }}</ion-text>
+              <ion-text>{{ offlineMode ? ' -' : todaysItemsSold }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -79,7 +81,7 @@
               <ion-text>Jumlah Transaksi</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>{{ todaysTransactionNumber}}</ion-text>
+              <ion-text>{{ offlineMode ? ' -' : todaysTransactionNumber}}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -136,16 +138,23 @@
               <ion-icon name="trending-up-outline" class="icon-margin icon-size" color="primary"></ion-icon>
               <ion-text>Produk Terlaris All Time</ion-text>
             </div>
-            <div *ngIf="!adaAllTimeBestSeller">
+
+            <div *ngIf="offlineMode">
+              <ion-text>-</ion-text>
+            </div>
+
+            <div *ngIf="!adaAllTimeBestSeller && !offlineMode">
               <ion-text>Belum ada produk terjual</ion-text>
             </div>
-            <ion-item lines="none" class="product-item-style" *ngIf="adaAllTimeBestSeller">
+
+            <ion-item lines="none" class="product-item-style" *ngIf="adaAllTimeBestSeller && !offlineMode">
               <div>
                 <ion-label color="medium" class="prod-name"><b>{{ bestSellerProduct.name }}</b></ion-label>
                 <ion-label color="medium" class="prod-name">Jumlah terjual: {{ bestSellerQty }}</ion-label>
               </div>
               <ion-img slot="end" [src]="bestSellerProduct.imageUrl" class="img-box"></ion-img>
             </ion-item>
+
           </ion-card-content>
         </ion-card>
       </ion-col>

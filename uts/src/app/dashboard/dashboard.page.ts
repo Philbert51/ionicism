@@ -4,6 +4,8 @@ import { ProductService } from '../product-service';
 import { Router } from '@angular/router';
 import { ChangeDetectorRef } from '@angular/core';
 import { AccountService } from '../account-service';
+import { interval, Subscription } from 'rxjs';
+import { star } from 'ionicons/icons';
 
 // halaman dashboard, menampilkan ringkasan penjualan hari ini dan produk terlaris
 @Component({
@@ -31,9 +33,12 @@ export class DashboardPage implements OnInit {
   adaAllTimeBestSeller: boolean = false; // true kalau ada produk terlaris sepanjang waktu
 
   username: string = ''; // nama pengguna yang login, diisi di constructor dari account service
+ 
+  offlineMode: boolean = false; // true kalau sedang offline
+  timerSubscription: Subscription | undefined;
+  offlineModeIntervalCheck: number = 5000; // ms
 
-
-  constructor(private transactionservice: TransactionService, private productservice: ProductService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef) {
+  constructor(private transactionservice: TransactionService, private productservice: ProductService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef, private productService: ProductService) {
     this.username = this.accountService.getUsername();
   }
 
@@ -44,12 +49,50 @@ export class DashboardPage implements OnInit {
     if (!this.accountService.isLogin) {
       this.router.navigate(['/login']);
     }
-    this.getDashboardData();
   }
 
   ionViewWillEnter() {
-    // Refresh kembali data tiap buka hlm dashboard
-    this.getDashboardData();
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        // Refresh kembali data tiap buka hlm dashboard
+        this.getDashboardData();
+      },
+      (error) => {
+        this.offlineMode = true;
+        this.cdr.detectChanges();
+      }
+    );
+    this.startTimer();
+  }
+
+  ionViewWillLeave() {
+    // deletes timer so no leak ghghghg
+    this.timerSubscription?.unsubscribe();
+  }
+
+  startTimer() {
+    this.timerSubscription?.unsubscribe();
+
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          // Jika sebelumnya offline, dan sekarang online, refresh data dashboard
+          if (this.offlineMode) {
+            this.offlineMode = false;
+            this.getDashboardData();
+          }
+        },
+        (error) => {
+          // Jika sebelumnya online, dan sekarang offline, set offlineMode ke true
+          if (!this.offlineMode) {
+            this.offlineMode = true;
+          }
+          this.cdr.detectChanges();
+        }
+      );
+    });
   }
 
   getDashboardData() {
@@ -63,7 +106,8 @@ export class DashboardPage implements OnInit {
         this.todaysItemsSold = this.dashboardData.todaysItemsSold;
         this.todaysBestSellerProduct = this.dashboardData.todaysBestSellerProduct;
         this.todaysBestSellerQty = this.dashboardData.todaysBestSellerQty;
-        this.numOfProducts = this.dashboardData.numOfProducts;
+
+        this.numOfProducts = this.dashboardData.numOfProducts; // perlu penanganan khusus dari dexie ketika offline
 
         this.bestSellerProduct = this.dashboardData.bestSellerProduct;
         this.bestSellerQty = this.dashboardData.bestSellerQty;
