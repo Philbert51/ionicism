@@ -2,6 +2,8 @@ import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { TransactionService } from '../transaction-service';
 import { Router } from '@angular/router';
 import { AccountService } from '../account-service';
+import {ProductService} from '../product-service';
+import { interval, Subscription } from 'rxjs';
 
 // halaman riwayat transaksi, menampilkan transaksi yang sudah selesai sesuai filter periode
 @Component({
@@ -24,7 +26,11 @@ export class TransactionhistoryPage implements OnInit {
   totalProfit: number = 0; // total keuntungan untuk periode yang tampil
   numOfTransactions: number = 0; // jumlah transaksi yang selesai pada periode yang tampil
 
-  constructor(private transactionservice: TransactionService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef) { }
+  offlineMode: boolean = false;
+  timerSubscription: Subscription | undefined;
+  offlineModeIntervalCheck: number = 5000; // ms
+
+  constructor(private transactionservice: TransactionService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef, private productService: ProductService) { }
 
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   ngOnInit() {
@@ -37,6 +43,11 @@ export class TransactionhistoryPage implements OnInit {
     // default tampilkan transaksi hr ini
     this.jenisTampilan = "hariini";
     this.getTransactions();
+  }
+
+  ionViewWillLeave() {
+    // deletes timer so no leak ghghghg
+    this.timerSubscription?.unsubscribe();
   }
 
   getTransactions() {
@@ -130,7 +141,50 @@ export class TransactionhistoryPage implements OnInit {
 
   // jalan setiap kali halaman ditampilkan lagi, jadi data ikut diperbarui saat kembali dari halaman lain
   ionViewWillEnter() {
-    this.getTransactions();
+    if (this.accountService.isLogin == false) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        this.getTransactions();
+        this.cdr.detectChanges();
+      },
+      (error) => {
+        this.offlineMode = true;
+        this.cdr.detectChanges();
+      }
+    );
+    this.startTimer();
+  }
+
+  startTimer() {
+    this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
+    
+    // timer untuk memuat ulang data setiap 5 menit, supaya data tetap up to date kalau ada transaksi baru
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      // cek koneksi dulu
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          // Jika sebelumnya offline, sekarang online, maka muat ulang data
+          if (this.offlineMode) {
+            this.offlineMode = false;
+            this.getTransactions();
+            this.cdr.detectChanges();
+          }
+        },
+        (error) => {
+          // Jika sebelumnya online, sekarang offline, maka ubah status offline
+          if (!this.offlineMode) {
+            this.offlineMode = true;
+            this.cdr.detectChanges();
+          }
+        }
+      );
+    });
   }
 
   // mundur satu tahun lalu hitung ulang data

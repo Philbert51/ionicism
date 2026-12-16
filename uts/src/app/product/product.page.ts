@@ -166,9 +166,11 @@ export class ProductPage implements OnInit {
         this.productsLength = this.getNotDeletedProductCount();
 
         this.isLoading = false;
+
         if (this.isFirstLoading) {
           this.loadingCtrl.dismiss();
         }
+        
         this.isFirstLoading = false;
 
         this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)

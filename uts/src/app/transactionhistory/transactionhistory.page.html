@@ -5,6 +5,9 @@
     </ion-buttons>
     <ion-title>Transaksi</ion-title>
   </ion-toolbar>
+  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+    Anda sedang offline, beberapa fitur mungkin tidak tersedia.
+  </ion-item>
 </ion-header>
 
 <ion-content [fullscreen]="true">
@@ -18,7 +21,7 @@
     Refresh
   </ion-button> -->
 
-  <ion-button expand="block" color="primary" class="ion-margin btnTambah" routerLink="/transactionhistory/add"
+  <ion-button [disabled]="offlineMode" expand="block" color="primary" class="ion-margin btnTambah" routerLink="/transactionhistory/add"
     (click)="addTransaction()">
     <ion-icon name="add-outline" slot="start"></ion-icon>
     Tambah Transaksi Baru
@@ -28,7 +31,7 @@
     Riwayat Transaksi
   </ion-label>
 
-  <ion-select label="Periode" labelPlacement="stacked" placeholder="Pilih Filter" [(ngModel)]="jenisTampilan"
+  <ion-select [disabled]="offlineMode" label="Periode" labelPlacement="stacked" placeholder="Pilih Filter" [(ngModel)]="jenisTampilan"
     class="select-style" (ionChange)="changePeriodFilter()" color="secondary">
     <ion-select-option value="hariini">Hari Ini</ion-select-option>
     <ion-select-option value="bulanini">Bulan Ini</ion-select-option>
@@ -69,7 +72,7 @@
         <ion-label>Total Keuntungan: Rp {{ totalProfit | number }}</ion-label>
       </ion-item>
     </ion-list>
-    <ion-card *ngFor="let transaction of transactions" routerLink="/transactionhistory/detail/{{ transaction.id }}"
+    <ion-card [disabled]="offlineMode" *ngFor="let transaction of transactions" routerLink="/transactionhistory/detail/{{ transaction.id }}"
       class="card-style">
       <ion-card-header>
         <ion-card-title>{{ formatDate(transaction.tanggal) }}</ion-card-title>
