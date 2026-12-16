@@ -2,7 +2,9 @@
 
 **SIMOBILE** adalah aplikasi kasir dan manajemen toko mobile (_Progressive Web App_ & _Hybrid Mobile App_) untuk **Toko Makmur Jaya**, dibangun menggunakan **Ionic 9**, **Angular 22**, **Capacitor 8**, **Dexie.js (IndexedDB)**, **Leaflet**, serta backend REST API **PHP + MySQL/MariaDB**.
 
-Aplikasi ini menyediakan dashboard penjualan real-time, pengelolaan produk & stok (beserta upload foto kamera), pencatatan transaksi & keranjang belanja, riwayat transaksi, peta lokasi cabang toko, pengaturan tema gelap/terang, serta dukungan **mode offline** dengan sinkronisasi otomatis.
+Aplikasi ini menyediakan dashboard penjualan real-time, pengelolaan produk & stok (beserta upload foto kamera), pencatatan transaksi & keranjang belanja, riwayat transaksi, peta lokasi cabang toko, pengaturan tema gelap/terang, serta dukungan **mode offline** dengan sinkronisasi otomatis.   
+
+Link PWA: https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/pwa/product
 
 ### Tim Pengembang (_Kelompok ionic serve_)
 

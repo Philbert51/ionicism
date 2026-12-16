@@ -662,7 +662,7 @@ export class TransactionService {
       }
     }
     // pemberitahuan ke pengguna bahwa data sudah dihapus
-    alert('Data Berhasil Dihapus!');
+    // alert('Data Berhasil Dihapus!');
   }
 
   // mengonfirmasi transaksi aktif: menjumlahkan semua subtotal lalu menandainya selesai

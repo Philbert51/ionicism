@@ -21,6 +21,8 @@ export class LoginPage implements OnInit {
   timerSubscription: Subscription | undefined;
   offlineModeIntervalCheck: number = 5000; // ms
 
+  isLoading: boolean = false; // true saat menunggu respon dari server, menampilkan spinner di tombol login
+
   // angular memberikan router, account service, dan pembuat animasi dari ionic yang dipakai bersama
   constructor(private router: Router, private accountService: AccountService, public animCtrl: AnimationController, private cdr: ChangeDetectorRef, private productService:ProductService) { }
 
@@ -113,16 +115,23 @@ export class LoginPage implements OnInit {
 
   // memeriksa username dan password lewat account service, kalau cocok pindah ke dashboard, kalau tidak tampilkan peringatan
   login() {
+    this.isLoading = true; // tampilkan spinner di tombol login
+    this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
+    
     this.accountService.checkLogin(this.username, this.password).subscribe(
       (response) => {
         // console.log(response);
         this.accountService.isLogin = true;
         this.accountService.user = response.data;
         localStorage.setItem('loggedInUserId', response.data.id.toString());
+        this.isLoading = false; // sembunyikan spinner di tombol login
+        this.cdr.detectChanges(); // pastikan spinner hilang sebelum pindah halaman
         this.router.navigate(['/dashboard']);
       },
       (error) => {
         alert('Login gagal: ' + error.error.message);
+        this.isLoading = false; // sembunyikan spinner di tombol login
+        this.cdr.detectChanges(); // pastikan spinner hilang sebelum menunggu respon server
       }
     );
   }

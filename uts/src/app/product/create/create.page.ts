@@ -130,6 +130,9 @@ export class CreatePage implements OnInit {
       const hasLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
       const finalImageType = hasLocalPhoto ? 'local' : 'external';
       const imageData = hasLocalPhoto ? this.base64 : this.imageUrl;
+      this.isLoading = true; // tampilkan spinner di tombol simpan
+      this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
+
       this.productService.addProduct(
         this.namaProduk,
         this.deskripsi,
@@ -146,6 +149,7 @@ export class CreatePage implements OnInit {
           // kembali ke halaman daftar produk
           this.cdr.detectChanges();
           this.router.navigate(['/product']);
+          this.isLoading = false; // sembunyikan spinner di tombol simpan
           
         },
         (error) => {

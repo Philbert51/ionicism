@@ -44,6 +44,8 @@ export class EditPage implements OnInit {
   isFirstHargaBeli: boolean = true; // true sampai kolom harga beli pernah ditinggalkan
   isFirstHargaJual: boolean = true; // true sampai kolom harga jual pernah ditinggalkan
   isFirstStock: boolean = true; // true sampai kolom stok pernah ditinggalkan
+  isLoading: boolean = false; // true saat menunggu respon dari server, menampilkan spinner di tombol simpan
+  firstLoading: boolean = true; // true saat halaman pertama kali dimuat, menampilkan spinner di tombol simpan
 
   // dipanggil saat kolom nama kehilangan fokus, sejak itu pesan error boleh tampil
   setIsFirstNamaProduk() {
@@ -83,6 +85,8 @@ export class EditPage implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
+    this.isLoading = true; // tampilkan spinner di tombol simpan
+    this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
 
     this.productService.getAllCategory().subscribe(
       (response) => {
@@ -119,13 +123,17 @@ export class EditPage implements OnInit {
             this.selectedKategori = product.kategori || -1;
           }
         });
+        this.isLoading = false; // sembunyikan spinner di tombol simpan
+        this.firstLoading = false; // sembunyikan spinner di tombol simpan
         this.cdr.detectChanges();
       },
       (error) => {
+        this.isLoading = false; 
+        this.firstLoading = false; 
+        this.cdr.detectChanges();
         console.error(error.error?.message || error);
       }
     );
-    
   }
 
   // memeriksa isian satu per satu, kalau semuanya benar produk diperbarui lalu kembali ke halaman produk
@@ -162,6 +170,9 @@ export class EditPage implements OnInit {
       const hasLocalPhoto = this.imageType === 'local' && this.base64.trim() !== '';
       const finalImageType = hasLocalPhoto ? 'local' : 'external';
       const imageData = hasLocalPhoto ? this.base64 : this.imageUrl;
+      this.isLoading = true; // tampilkan spinner di tombol simpan
+
+      this.cdr.detectChanges(); // pastikan spinner muncul sebelum menunggu respon server
       this.productService.updateProduct(
         this.editId,
         this.namaProduk,
@@ -177,6 +188,7 @@ export class EditPage implements OnInit {
           // console.log(response);
           console.log(this.editId + '\n' + this.namaProduk + '\n' + this.deskripsi + '\n' + this.stock + '\n' + this.hargaJual + '\n' + this.hargaBeli + '\n' + imageData + '\n' + this.selectedKategori);
           alert('Produk Berhasil Diubah!');
+          this.isLoading = false; // sembunyikan spinner di tombol simpan
           // kembali ke halaman daftar produk
           this.cdr.detectChanges();
           this.router.navigate(['/product']);

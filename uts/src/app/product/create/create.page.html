@@ -31,7 +31,7 @@
     <ion-item>
       <ion-label class="ion-no-margin">
         <ion-input label="Nama Produk" labelPlacement="stacked" placeholder="Masukkan nama..." type="text"
-          [(ngModel)]="namaProduk" required="true" (ionBlur)="setIsFirstNamaProduk()"></ion-input>
+          [(ngModel)]="namaProduk" [disabled]="isLoading" required="true" (ionBlur)="setIsFirstNamaProduk()"></ion-input>
         <ion-label class="ion-margin-bottom" color="danger" *ngIf="!isFirstNamaProduk && namaProduk == ''">Nama
           Produk tidak boleh
           kosong!</ion-label>
@@ -41,7 +41,7 @@
     <ion-item>
       <ion-label class="ion-no-margin">
         <ion-textarea label="Deskripsi" labelPlacement="stacked" placeholder="Masukkan deskripsi..." type="text"
-          [(ngModel)]="deskripsi" required="true" #deskription="ngModel" [autoGrow]="true" [rows]="1"
+          [disabled]="isLoading" [(ngModel)]="deskripsi" required="true" #deskription="ngModel" [autoGrow]="true" [rows]="1"
           (ionBlur)="setIsFirstDeskripsi()"></ion-textarea>
         <ion-label class="ion-margin-bottom" color="danger" *ngIf="!isFirstDeskripsi && deskripsi == ''">Deskripsi tidak
           boleh
@@ -52,7 +52,7 @@
     <ion-item>
       <ion-label class="ion-no-margin">
         <ion-select label="Kategori" labelPlacement="stacked" placeholder="Pilih kategori..."
-          [(ngModel)]="selectedKategori" required="true" (ionDismiss)="setIsFirstKategori()">
+          [disabled]="isLoading" [(ngModel)]="selectedKategori" required="true" (ionDismiss)="setIsFirstKategori()">
           <ion-select-option *ngFor="let kategori of kategoriList" [value]="kategori.id">
             {{ kategori.name }}
           </ion-select-option>
@@ -67,7 +67,7 @@
     <ion-item>
       <ion-label class="ion-no-margin">
         <ion-input label="Harga Beli" labelPlacement="stacked" placeholder="Masukkan harga beli..." type="number"
-          (ionBlur)="setIsFirstHargaBeli()" [(ngModel)]="hargaBeli" [min]="1"></ion-input>
+          (ionBlur)="setIsFirstHargaBeli()" [(ngModel)]="hargaBeli" [disabled]="isLoading" [min]="1"></ion-input>
         <ion-label class="ion-margin-bottom" color="danger" *ngIf="((!isFirstHargaBeli && hargaBeli <= 0))">Harga Beli
           Harus Lebih Besar Dari 0</ion-label>
       </ion-label>
@@ -76,7 +76,7 @@
     <ion-item>
       <ion-label class="ion-no-margin">
         <ion-input label="Harga Jual" labelPlacement="stacked" placeholder="Masukkan harga jual..." type="number"
-          (ionBlur)="setIsFirstHargaJual()" [(ngModel)]="hargaJual" [min]="1"></ion-input>
+          (ionBlur)="setIsFirstHargaJual()" [disabled]="isLoading" [(ngModel)]="hargaJual" [min]="1"></ion-input>
         <ion-label class="ion-margin-bottom" color="danger" *ngIf="((!isFirstHargaJual && hargaJual <= 0))">Harga Jual
           Harus Lebih Besar Dari 0</ion-label>
       </ion-label>
@@ -84,7 +84,7 @@
 
     <ion-item>
       <ion-label class="ion-no-margin">
-        <ion-input (ionBlur)="setIsFirstStock()" label="Stok" labelPlacement="stacked" placeholder="Masukkan stok..."
+        <ion-input (ionBlur)="setIsFirstStock()" [disabled]="isLoading" label="Stok" labelPlacement="stacked" placeholder="Masukkan stok..."
           type="number" [(ngModel)]="stock" [min]="1"></ion-input>
         <ion-label class="ion-margin-bottom" color="danger" *ngIf="((!isFirstStock && stock <= 0))">Stok Harus Lebih
           Besar Dari 0</ion-label>
@@ -95,8 +95,8 @@
       <ion-label>
         <ion-label>Jenis Gambar</ion-label>
         <ion-radio-group label="Tipe Gambar" [(ngModel)]="imageType">
-          <ion-radio value="external" justify="start" labelPlacement="end">URL</ion-radio>
-          <ion-radio value="local" justify="start" labelPlacement="end">Camera</ion-radio>
+          <ion-radio  [disabled]="isLoading" value="external" justify="start" labelPlacement="end">URL</ion-radio>
+          <ion-radio value="local" [disabled]="isLoading" justify="start" labelPlacement="end">Camera</ion-radio>
         </ion-radio-group>
         <ion-button expand="block" *ngIf="imageType === 'local'" (click)="captureImage()">Ambil Foto</ion-button>
       </ion-label>
@@ -104,7 +104,7 @@
 
     <ion-item *ngIf="imageType === 'external'">
       <ion-label class="ion-no-margin">
-        <ion-input label="Gambar" labelPlacement="stacked" placeholder="Masukkan URL gambar..." type="url"
+        <ion-input [disabled]="isLoading" label="Gambar" labelPlacement="stacked" placeholder="Masukkan URL gambar..." type="url"
           [(ngModel)]="imageUrl" #link="ngModel"></ion-input>
         <ion-label class="ion-margin-bottom" color="danger"
           *ngIf="!checkProductLink(imageUrl) && (link.touched || link.dirty)">URL Gambar tidak valid</ion-label>

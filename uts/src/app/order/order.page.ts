@@ -128,14 +128,7 @@ export class OrderPage implements OnInit {
 
   // true kalau tidak ada transaksi yang belum selesai, tombol lihat keranjang dinonaktifkan dengan ini
   isCartEmpty(): Boolean {
-    let isEmpty = true; // dianggap kosong sampai ditemukan transaksi yang belum selesai
-    for (let i = 0; i < this.transactionService.cart.items.length; i++) {
-      // ada transaksi yang belum selesai, berarti keranjang tidak kosong
-      if (this.transactionService.cart.isCompleted == false) {
-        isEmpty = false;
-      }
-    }
-    return isEmpty;
+    return this.transactionService.cart.items.length === 0; // keranjang kosong kalau tidak ada item di dalamnya
   }
 
   // memasukkan produk dengan jumlah pilihan ke keranjang aktif lalu mengurangi stoknya
@@ -201,7 +194,10 @@ export class OrderPage implements OnInit {
             this.transactionService.cart.items[i].quantity--;
             this.transactionService.cart.items[i].subtotal =
               this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
-
+          }
+          // kalau jumlahnya sudah nol, hapus produk dari keranjang
+          if (this.transactionService.cart.items[i].quantity == 0) {
+            this.removeProduk(p_productId);
           }
         }
       }

@@ -178,6 +178,7 @@ export class CartPage implements OnInit {
       })
     }
     this.refreshCart();
+    this.transactionService.saveCart();
   }
 
   // menurunkan jumlah items di keranjang satu dan mengembalikan stoknya satu
@@ -231,10 +232,8 @@ export class CartPage implements OnInit {
     let items = this.productService.getProductById(p_productId);
     this.transactionService.saveCart();
 
-    let transaksi = this.transactionService.getTransactionById(this.id);
-
     // hanya lanjut kalau items dan transaksinya ada
-    if (items != null && transaksi != null) {
+    if (items != null) {
       // cari baris items yang akan dihapus
       for (let i = 0; i < this.cartProducts.length; i++) {
         // service hanya dipanggil kalau itemsnya benar benar ada di keranjang ini
@@ -289,22 +288,23 @@ export class CartPage implements OnInit {
       (response) => {
         alert("Transaksi berhasil ditambah");
 
-        for (let i = 0; i < this.cartProducts.length; i++) {
-          let p = this.productService.getProductById(this.cartProducts[i].id)
-          const newStock = p.stock - this.cartProducts[i].quantity;
-          this.productService.updateProduct(
-            this.cartProducts[i].id,
-            p.name,
-            p.description,
-            newStock,
-            this.cartProducts[i].sellingPrice,
-            this.cartProducts[i].purchasePrice,
-            p.imageUrl,
-            p.kategori,
-            p.urlType).subscribe(response => {
-              alert("Product berhasil diupdate");
-            })
-        }
+        // for (let i = 0; i < this.cartProducts.length; i++) {
+        //   let p = this.productService.getProductById(this.cartProducts[i].id)
+        //   const newStock = p.stock - this.cartProducts[i].quantity;
+        //   this.productService.updateProduct(
+        //     this.cartProducts[i].id,
+        //     p.name,
+        //     p.description,
+        //     newStock,
+        //     this.cartProducts[i].sellingPrice,
+        //     this.cartProducts[i].purchasePrice,
+        //     p.imageUrl,
+        //     p.kategori,
+        //     p.urlType).subscribe(response => {
+        //       alert("Product berhasil diupdate");
+        //     })
+        // }
+        
         localStorage.removeItem('cart');
 
          this.transactionService.cart = {
