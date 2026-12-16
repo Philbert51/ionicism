@@ -48,6 +48,7 @@ export class DashboardPage implements OnInit {
     // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
     if (!this.accountService.isLogin) {
       this.router.navigate(['/login']);
+      return;
     }
   }
 

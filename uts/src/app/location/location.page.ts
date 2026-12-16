@@ -1,6 +1,10 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import * as L from 'leaflet';
 import { LocationService } from '../location-service';
+import { interval, Subscription } from 'rxjs';
+import { AccountService } from '../account-service';
+import { Router } from '@angular/router';
+import {ProductService} from "../product-service";
 
 @Component({
   selector: 'app-location',
@@ -20,9 +24,20 @@ export class LocationPage implements OnInit {
 
   selectedLocation: any;
 
-  constructor(private cdr: ChangeDetectorRef, private locservice: LocationService) { }
+  offlineMode: boolean = false; // true kalau sedang offline
+  timerSubscription: Subscription | undefined;
+  offlineModeIntervalCheck: number = 5000; // ms
+
+  constructor(private cdr: ChangeDetectorRef, private locservice: LocationService, private accountService: AccountService, private router: Router, private productService: ProductService ) { }
 
   ngOnInit() {
+    // kalau belum login, arahkan ke halaman login
+    // peringatan: fungsi tetap berjalan sampai akhir karena tidak ada return setelah navigate
+    if (!this.accountService.isLogin) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
     // Pindah ke ionViewDidEnter saja
     // this.getAllLocations()
 
@@ -30,12 +45,61 @@ export class LocationPage implements OnInit {
       iconUrl: 'https://toppng.com/uploads/preview/in-location-map-icon-navigation-symbol-ma-google-maps-marker-blue-11562916561qaf3tyejum.png', iconSize: [50, 50],
       iconAnchor: [25, 50],
     });
+  }
 
+  ionViewWillLeave() {
+    // deletes timer so no leak ghghghg
+    this.timerSubscription?.unsubscribe();
+  }
+
+  ionViewWillEnter() {
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        this.getAllLocations();
+        this.cdr.detectChanges();
+      },
+      (error) => {
+        this.offlineMode = true;
+        this.cdr.detectChanges();
+      }
+    );
+    this.startTimer();
+  }
+
+  startTimer() {
+    this.timerSubscription?.unsubscribe(); // unsubscribe dulu kalau ada timer sebelumnya
+
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          // Jika sebelumnya offline, dan sekarang online, refresh data dashboard
+          if (this.offlineMode) {
+            this.offlineMode = false;
+            this.cdr.detectChanges(); // buat ulang <div id="map"> di DOM dulu
+            this.getAllLocations();   // otomatis panggil initializeMap() karena this.map === null
+          }
+        },
+        (error) => {
+          // Jika sebelumnya online, dan sekarang offline, set offlineMode ke true
+          if (!this.offlineMode) {
+            this.offlineMode = true;
+            if (this.map) {
+              this.map.remove();
+              this.map = null;
+            }
+            this.cdr.detectChanges();
+          }
+        }
+      );
+    });
   }
 
   ionViewDidEnter() {
     // Refresh, dapatkan data terbaru in case data berubah
-    this.getAllLocations()
+    // this.getAllLocations()
+    // kupindah ke will enter -bennett
   }
 
   getAllLocations() {
@@ -64,7 +128,7 @@ export class LocationPage implements OnInit {
       this.map = L.map('map').setView([this.defaultLat, this.defaultLon], 13);
     }
     const googleStreets = L.tileLayer(
-      'http://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
       { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'] }
     );
     googleStreets.addTo(this.map);

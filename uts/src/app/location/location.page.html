@@ -5,6 +5,9 @@
       <ion-menu-button></ion-menu-button>
     </ion-buttons>
   </ion-toolbar>
+  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+    Anda sedang offline, beberapa fitur mungkin tidak tersedia.
+  </ion-item>
 </ion-header>
 
 <ion-content [fullscreen]="true">
@@ -31,7 +34,7 @@
       </ion-card>
     </ion-item>
     <ion-item>
-      <div id="map"></div>
+      <div id="map" [hidden]="offlineMode"></div>
     </ion-item>
   </ion-list>
 </ion-content>
