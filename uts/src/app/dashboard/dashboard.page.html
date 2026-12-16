@@ -5,9 +5,9 @@
     </ion-buttons>
     <ion-title>Dashboard</ion-title>
   </ion-toolbar>
-  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+  <!-- <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
     Anda sedang offline, beberapa fitur mungkin tidak tersedia.
-  </ion-item>
+  </ion-item> -->
 </ion-header>
 
 <ion-content [fullscreen]="false">
@@ -20,154 +20,163 @@
   <!-- <ion-button expand="block" (click)="ngOnInit()" class="ion-margin" color="secondary">
     Refresh
   </ion-button> -->
-  <div *ngIf="isLoading"
-    style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
-    <!-- <ion-text>Memuat...</ion-text> -->
-    <ion-spinner name="circular"></ion-spinner>
+
+  <div *ngIf="offlineMode" id="offline-fallback">
+    <ion-icon name="cloud-offline-outline" id="offline-icon"></ion-icon>
+    <h2 id="offline-title">Anda Sedang Offline</h2>
+    <p id="offline-text">Tidak ada koneksi internet, beberapa fitur mungkin tidak tersedia.</p>
   </div>
-  <ion-text color="primary">
-    <h1>Hello, {{username}}!</h1>
-  </ion-text>
 
-  <h3>Penjualan Hari Ini</h3>
-  <ion-grid>
-    <ion-row>
-      <ion-col>
-        <ion-card class="card-style">
-          <ion-card-content>
-            <div class="card-title">
-              <ion-icon name="wallet-outline" class="icon-margin icon-size" color="primary"></ion-icon>
-              <ion-text>Pendapatan</ion-text>
-            </div>
-            <div class="card-number">
-              <!-- replace koma agar dengan tanda koma -->
-              <ion-text>Rp{{ offlineMode  ? ' -' : (todaysRevenue | number) }}</ion-text>
-            </div>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
+  <div id="content" *ngIf="!offlineMode"> 
+    <div *ngIf="isLoading"
+      style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
+      <!-- <ion-text>Memuat...</ion-text> -->
+      <ion-spinner name="circular"></ion-spinner>
+    </div>
+    <ion-text color="primary">
+      <h1>Hello, {{username}}!</h1>
+    </ion-text>
 
-    <ion-row>
-      <ion-col>
-        <ion-card class="card-style">
-          <ion-card-content>
-            <div class="card-title">
-              <ion-icon name="cash-outline" class="icon-margin icon-size" color="primary"></ion-icon>
-              <ion-text>Keuntungan</ion-text>
-            </div>
-            <div class="card-number">
-              <ion-text>Rp{{ offlineMode ? ' -' : (todaysProfit | number) }}</ion-text>
-            </div>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-
-    <ion-row>
-      <ion-col>
-        <ion-card class="card-style">
-          <ion-card-content>
-            <div class="card-title">
-              <ion-icon name="file-tray-outline" class="icon-margin icon-size" color="primary"></ion-icon>
-              <ion-text>Item Terjual</ion-text>
-            </div>
-            <div class="card-number">
-              <ion-text>{{ offlineMode ? ' -' : todaysItemsSold }}</ion-text>
-            </div>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-      <ion-col>
-        <ion-card class="card-style">
-          <ion-card-content>
-            <div class="card-title">
-              <ion-icon name="receipt-outline" class="icon-margin icon-size" color="primary"></ion-icon>
-              <ion-text>Jumlah Transaksi</ion-text>
-            </div>
-            <div class="card-number">
-              <ion-text>{{ offlineMode ? ' -' : todaysTransactionNumber }}</ion-text>
-            </div>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-
-    <ion-row>
-      <ion-col>
-        <ion-card class="card-style">
-          <ion-card-content>
-            <div class="card-title">
-              <ion-icon name="trophy-outline" class="icon-margin icon-size" color="primary"></ion-icon>
-              <ion-text>Produk Terlaris</ion-text>
-            </div>
-            <div *ngIf="offlineMode">
-              <ion-text>-</ion-text>
-            </div>
-            
-            <div *ngIf="!adaTodaysBestSeller && !offlineMode">
-              <ion-text>Belum ada produk terjual</ion-text>
-            </div>
-
-            <ion-item lines="none" class="product-item-style" *ngIf="adaTodaysBestSeller && !offlineMode">
-              <div>
-                <ion-label color="medium" class="prod-name"><b>{{ todaysBestSellerProduct.name }}</b></ion-label>
-                <ion-label color="medium" class="prod-name">Jumlah terjual: {{ todaysBestSellerQty }}</ion-label>
+    <h3>Penjualan Hari Ini</h3>
+    <ion-grid>
+      <ion-row>
+        <ion-col>
+          <ion-card class="card-style">
+            <ion-card-content>
+              <div class="card-title">
+                <ion-icon name="wallet-outline" class="icon-margin icon-size" color="primary"></ion-icon>
+                <ion-text>Pendapatan</ion-text>
               </div>
-              <ion-img slot="end" [src]="todaysBestSellerProduct.imageUrl" class="img-box"></ion-img>
-            </ion-item>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
-
-  <h3>Ringkasan Produk</h3>
-  <ion-grid>
-    <ion-row>
-      <ion-col>
-        <ion-card class="card-style">
-          <ion-card-content>
-            <div class="card-title">
-              <ion-icon name="file-tray-outline" class="icon-margin icon-size" color="primary"></ion-icon>
-              <ion-text>Jumlah Produk di Toko</ion-text>
-            </div>
-            <div class="card-number">
-              <ion-text>{{ numOfProducts }}</ion-text>
-            </div>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-
-    <ion-row>
-      <ion-col>
-        <ion-card class="card-style">
-          <ion-card-content>
-            <div class="card-title">
-              <ion-icon name="trending-up-outline" class="icon-margin icon-size" color="primary"></ion-icon>
-              <ion-text>Produk Terlaris All Time</ion-text>
-            </div>
-
-            <div *ngIf="offlineMode">
-              <ion-text>-</ion-text>
-            </div>
-
-            <div *ngIf="!adaAllTimeBestSeller && !offlineMode && !(isLoading && isFirstLoading)">
-              <ion-text>Belum ada produk terjual</ion-text>
-            </div>
-
-            <ion-item lines="none" class="product-item-style" *ngIf="adaAllTimeBestSeller && !offlineMode">
-              <div>
-                <ion-label color="medium" class="prod-name"><b>{{ bestSellerProduct.name }}</b></ion-label>
-                <ion-label color="medium" class="prod-name">Jumlah terjual: {{ bestSellerQty }}</ion-label>
+              <div class="card-number">
+                <!-- replace koma agar dengan tanda koma -->
+                <ion-text>Rp{{ offlineMode ? ' -' : (todaysRevenue | number) }}</ion-text>
               </div>
-              <ion-img slot="end" [src]="bestSellerProduct.imageUrl" class="img-box"></ion-img>
-            </ion-item>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
 
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+      <ion-row>
+        <ion-col>
+          <ion-card class="card-style">
+            <ion-card-content>
+              <div class="card-title">
+                <ion-icon name="cash-outline" class="icon-margin icon-size" color="primary"></ion-icon>
+                <ion-text>Keuntungan</ion-text>
+              </div>
+              <div class="card-number">
+                <ion-text>Rp{{ offlineMode ? ' -' : (todaysProfit | number) }}</ion-text>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+
+      <ion-row>
+        <ion-col>
+          <ion-card class="card-style">
+            <ion-card-content>
+              <div class="card-title">
+                <ion-icon name="file-tray-outline" class="icon-margin icon-size" color="primary"></ion-icon>
+                <ion-text>Item Terjual</ion-text>
+              </div>
+              <div class="card-number">
+                <ion-text>{{ offlineMode ? ' -' : todaysItemsSold }}</ion-text>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+        <ion-col>
+          <ion-card class="card-style">
+            <ion-card-content>
+              <div class="card-title">
+                <ion-icon name="receipt-outline" class="icon-margin icon-size" color="primary"></ion-icon>
+                <ion-text>Jumlah Transaksi</ion-text>
+              </div>
+              <div class="card-number">
+                <ion-text>{{ offlineMode ? ' -' : todaysTransactionNumber }}</ion-text>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+
+      <ion-row>
+        <ion-col>
+          <ion-card class="card-style">
+            <ion-card-content>
+              <div class="card-title">
+                <ion-icon name="trophy-outline" class="icon-margin icon-size" color="primary"></ion-icon>
+                <ion-text>Produk Terlaris</ion-text>
+              </div>
+              <div *ngIf="offlineMode">
+                <ion-text>-</ion-text>
+              </div>
+
+              <div *ngIf="!adaTodaysBestSeller && !offlineMode">
+                <ion-text>Belum ada produk terjual</ion-text>
+              </div>
+
+              <ion-item lines="none" class="product-item-style" *ngIf="adaTodaysBestSeller && !offlineMode">
+                <div>
+                  <ion-label color="medium" class="prod-name"><b>{{ todaysBestSellerProduct.name }}</b></ion-label>
+                  <ion-label color="medium" class="prod-name">Jumlah terjual: {{ todaysBestSellerQty }}</ion-label>
+                </div>
+                <ion-img slot="end" [src]="todaysBestSellerProduct.imageUrl" class="img-box"></ion-img>
+              </ion-item>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+
+    <h3>Ringkasan Produk</h3>
+    <ion-grid>
+      <ion-row>
+        <ion-col>
+          <ion-card class="card-style">
+            <ion-card-content>
+              <div class="card-title">
+                <ion-icon name="file-tray-outline" class="icon-margin icon-size" color="primary"></ion-icon>
+                <ion-text>Jumlah Produk di Toko</ion-text>
+              </div>
+              <div class="card-number">
+                <ion-text>{{ numOfProducts }}</ion-text>
+              </div>
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+
+      <ion-row>
+        <ion-col>
+          <ion-card class="card-style">
+            <ion-card-content>
+              <div class="card-title">
+                <ion-icon name="trending-up-outline" class="icon-margin icon-size" color="primary"></ion-icon>
+                <ion-text>Produk Terlaris All Time</ion-text>
+              </div>
+
+              <div *ngIf="offlineMode">
+                <ion-text>-</ion-text>
+              </div>
+
+              <div *ngIf="!adaAllTimeBestSeller && !offlineMode && !(isLoading && isFirstLoading)">
+                <ion-text>Belum ada produk terjual</ion-text>
+              </div>
+
+              <ion-item lines="none" class="product-item-style" *ngIf="adaAllTimeBestSeller && !offlineMode">
+                <div>
+                  <ion-label color="medium" class="prod-name"><b>{{ bestSellerProduct.name }}</b></ion-label>
+                  <ion-label color="medium" class="prod-name">Jumlah terjual: {{ bestSellerQty }}</ion-label>
+                </div>
+                <ion-img slot="end" [src]="bestSellerProduct.imageUrl" class="img-box"></ion-img>
+              </ion-item>
+
+            </ion-card-content>
+          </ion-card>
+        </ion-col>
+      </ion-row>
+    </ion-grid>
+  </div>
 </ion-content>

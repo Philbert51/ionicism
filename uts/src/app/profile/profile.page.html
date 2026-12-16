@@ -5,10 +5,9 @@
     </ion-buttons>
     <ion-title>Profile</ion-title>
   </ion-toolbar>
-  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+  <!-- <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
     Anda sedang offline, beberapa fitur mungkin tidak tersedia.
-  </ion-item>
-
+  </ion-item> -->
 </ion-header>
 
 <ion-content [fullscreen]="true" class="ion-padding">
@@ -18,128 +17,136 @@
     </ion-toolbar>
   </ion-header>
 
-  <div *ngIf="isLoading"
-    style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
-    <!-- <ion-text>Memuat...</ion-text> -->
-    <ion-spinner name="circular"></ion-spinner>
+  <div *ngIf="offlineMode" id="offline-fallback">
+    <ion-icon name="cloud-offline-outline" id="offline-icon"></ion-icon>
+    <h2 id="offline-title">Anda Sedang Offline</h2>
+    <p id="offline-text">Tidak ada koneksi internet, beberapa fitur mungkin tidak tersedia.</p>
   </div>
 
-  <div class="profile-container">
-    <!--src is from url for live update to see the profile picture change in real time -->
-    <div class="profile-picture-container" *ngIf="imageType == 'external' && url != '' && isValid()">
-      <ion-avatar class="profile-picture">
-        <ion-img [src]="url" alt="user profile picture">
-        </ion-img>
-      </ion-avatar>
+  <div id="content" *ngIf="!offlineMode"> 
+    <div *ngIf="isLoading"
+      style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
+      <!-- <ion-text>Memuat...</ion-text> -->
+      <ion-spinner name="circular"></ion-spinner>
     </div>
 
-    <div class="profile-picture-container" *ngIf="imageType == 'local' && base64 != ''">
-      <ion-avatar class="profile-picture">
-        <ion-img [src]="base64" alt="user profile picture">
-        </ion-img>
-      </ion-avatar>
-    </div>
+    <div class="profile-container">
+      <!--src is from url for live update to see the profile picture change in real time -->
+      <div class="profile-picture-container" *ngIf="imageType == 'external' && url != '' && isValid()">
+        <ion-avatar class="profile-picture">
+          <ion-img [src]="url" alt="user profile picture">
+          </ion-img>
+        </ion-avatar>
+      </div>
 
-    <div class="profile-picture-container"
-      *ngIf="(imageType == 'external' && (url == '' || !isValid())) || (imageType == 'local' && base64 == '')">
-      <ion-avatar class="profile-picture">
-        <ion-img [src]="'https://ubaya.fun/no_image.jpg'" alt="user profile picture">
-        </ion-img>
-      </ion-avatar>
-    </div>
+      <div class="profile-picture-container" *ngIf="imageType == 'local' && base64 != ''">
+        <ion-avatar class="profile-picture">
+          <ion-img [src]="base64" alt="user profile picture">
+          </ion-img>
+        </ion-avatar>
+      </div>
 
-    <ion-label class="judul">Profile</ion-label>
-    <ion-card class="profile-card">
-      <ion-card-content>
-        <ion-label class="input-field-label">Username</ion-label>
-        <div class="input-group">
-          <ion-item lines="none" class="custom-input">
-            <ion-icon name="person-outline" slot="start"></ion-icon>
-            <ion-input [disabled]="offlineMode || isLoading" type="text" placeholder="Username" [(ngModel)]="username"></ion-input>
-          </ion-item>
-        </div>
+      <div class="profile-picture-container"
+        *ngIf="(imageType == 'external' && (url == '' || !isValid())) || (imageType == 'local' && base64 == '')">
+        <ion-avatar class="profile-picture">
+          <ion-img [src]="'https://ubaya.fun/no_image.jpg'" alt="user profile picture">
+          </ion-img>
+        </ion-avatar>
+      </div>
 
-        <ion-label class="input-field-label">Image Type</ion-label>
+      <ion-label class="judul">Profile</ion-label>
+      <ion-card class="profile-card">
+        <ion-card-content>
+          <ion-label class="input-field-label">Username</ion-label>
+          <div class="input-group">
+            <ion-item lines="none" class="custom-input">
+              <ion-icon name="person-outline" slot="start"></ion-icon>
+              <ion-input [disabled]="offlineMode || isLoading" type="text" placeholder="Username" [(ngModel)]="username"></ion-input>
+            </ion-item>
+          </div>
 
-        <div class="input-group" >
-          <ion-radio-group [disabled]="offlineMode || isLoading" [(ngModel)]="imageType">
-            <ion-radio class="radio-top" value="external" justify="start" labelPlacement="end">
-              URL
-            </ion-radio>
-            <ion-radio [disabled]="offlineMode || isLoading" value="local" justify="start" labelPlacement="end">
-              Camera
-            </ion-radio>
-          </ion-radio-group>
+          <ion-label class="input-field-label">Image Type</ion-label>
 
-          <ion-button [disabled]="offlineMode || isLoading" *ngIf="imageType == 'local'" expand="block" shape="round" class="profile-btn"
-            (click)="captureImage()" color='secondary'>
-            Take Picture
+          <div class="input-group" >
+            <ion-radio-group [disabled]="offlineMode || isLoading" [(ngModel)]="imageType">
+              <ion-radio class="radio-top" value="external" justify="start" labelPlacement="end">
+                URL
+              </ion-radio>
+              <ion-radio [disabled]="offlineMode || isLoading" value="local" justify="start" labelPlacement="end">
+                Camera
+              </ion-radio>
+            </ion-radio-group>
+
+            <ion-button [disabled]="offlineMode || isLoading" *ngIf="imageType == 'local'" expand="block" shape="round" class="profile-btn"
+              (click)="captureImage()" color='secondary'>
+              Take Picture
+            </ion-button>
+          </div>
+
+          <div class="input-group" *ngIf="imageType == 'external'">
+            <ion-label class="input-field-label">Image URL</ion-label>
+            <ion-item lines="none" class="custom-input">
+              <ion-icon name="image-outline" slot="start"></ion-icon>
+              <ion-textarea [disabled]="offlineMode || isLoading" placeholder="Profile Image URL" [autoGrow]="true" [(ngModel)]="url"></ion-textarea>
+            </ion-item>
+          </div>
+
+          <ion-chip *ngIf="isEmptyUsername" class="error-chip">
+            <ion-text>
+              <ion-icon class="center" name="close"></ion-icon>
+              Username is empty!
+            </ion-text>
+          </ion-chip>
+          
+          <ion-chip *ngIf="imageType == 'external' && !isValid()" class="error-chip">
+            <ion-text>
+              <ion-icon class="center"
+                name="close"></ion-icon>Invalid Image URL!
+            </ion-text>
+          </ion-chip>
+
+          <ion-button [disabled]="offlineMode || isLoading"expand="block" shape="round" class="profile-btn" (click)="saveProfile()">
+            Save profile
           </ion-button>
-        </div>
+        </ion-card-content>
+      </ion-card>
 
-        <div class="input-group" *ngIf="imageType == 'external'">
-          <ion-label class="input-field-label">Image URL</ion-label>
-          <ion-item lines="none" class="custom-input">
-            <ion-icon name="image-outline" slot="start"></ion-icon>
-            <ion-textarea [disabled]="offlineMode || isLoading" placeholder="Profile Image URL" [autoGrow]="true" [(ngModel)]="url"></ion-textarea>
-          </ion-item>
-        </div>
+      <ion-label class="judul">Change Password</ion-label>
+      <ion-card class="profile-card">
+        <ion-card-content>
+          <ion-label class="input-field-label">Current Password</ion-label>
+          <div class="input-group">
+            <ion-item lines="none" class="custom-input">
+              <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
+              <ion-input [disabled]="offlineMode || isLoading" type="password" placeholder="Old Password" [(ngModel)]="oldPassword"></ion-input>
+            </ion-item>
+          </div>
 
-        <ion-chip *ngIf="isEmptyUsername" class="error-chip">
-          <ion-text>
-            <ion-icon class="center" name="close"></ion-icon>
-            Username is empty!
-          </ion-text>
-        </ion-chip>
-        
-        <ion-chip *ngIf="imageType == 'external' && !isValid()" class="error-chip">
-          <ion-text>
-            <ion-icon class="center"
-              name="close"></ion-icon>Invalid Image URL!
-          </ion-text>
-        </ion-chip>
+          <ion-label class="input-field-label">New Password</ion-label>
+          <div class="input-group">
+            <ion-item lines="none" class="custom-input">
+              <ion-icon name="key-outline" slot="start"></ion-icon>
+              <ion-input [disabled]="offlineMode || isLoading" type="password" placeholder="New Password" [(ngModel)]="newPassword"></ion-input>
+            </ion-item>
+          </div>
 
-        <ion-button [disabled]="offlineMode || isLoading"expand="block" shape="round" class="profile-btn" (click)="saveProfile()">
-          Save profile
-        </ion-button>
-      </ion-card-content>
-    </ion-card>
+          <ion-label class="input-field-label">Confirm Password</ion-label>
+          <div class="input-group">
+            <ion-item lines="none" class="custom-input">
+              <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
+              <ion-input [disabled]="offlineMode || isLoading"  type="password" placeholder="Confirm Password" [(ngModel)]="confirmPassword"></ion-input>
+            </ion-item>
+          </div>
 
-    <ion-label class="judul">Change Password</ion-label>
-    <ion-card class="profile-card">
-      <ion-card-content>
-        <ion-label class="input-field-label">Current Password</ion-label>
-        <div class="input-group">
-          <ion-item lines="none" class="custom-input">
-            <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
-            <ion-input [disabled]="offlineMode || isLoading" type="password" placeholder="Old Password" [(ngModel)]="oldPassword"></ion-input>
-          </ion-item>
-        </div>
+          <ion-chip *ngIf="isError" class="error-chip"><ion-text><ion-icon class="center"
+                name="close"></ion-icon>{{errormsg}}</ion-text>
+          </ion-chip>
 
-        <ion-label class="input-field-label">New Password</ion-label>
-        <div class="input-group">
-          <ion-item lines="none" class="custom-input">
-            <ion-icon name="key-outline" slot="start"></ion-icon>
-            <ion-input [disabled]="offlineMode || isLoading" type="password" placeholder="New Password" [(ngModel)]="newPassword"></ion-input>
-          </ion-item>
-        </div>
-
-        <ion-label class="input-field-label">Confirm Password</ion-label>
-        <div class="input-group">
-          <ion-item lines="none" class="custom-input">
-            <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
-            <ion-input [disabled]="offlineMode || isLoading"  type="password" placeholder="Confirm Password" [(ngModel)]="confirmPassword"></ion-input>
-          </ion-item>
-        </div>
-
-        <ion-chip *ngIf="isError" class="error-chip"><ion-text><ion-icon class="center"
-              name="close"></ion-icon>{{errormsg}}</ion-text>
-        </ion-chip>
-
-        <ion-button [disabled]="offlineMode" expand="block" shape="round" class="profile-btn" (click)="changePassword()">
-          Change password
-        </ion-button>
-      </ion-card-content>
-    </ion-card>
+          <ion-button [disabled]="offlineMode" expand="block" shape="round" class="profile-btn" (click)="changePassword()">
+            Change password
+          </ion-button>
+        </ion-card-content>
+      </ion-card>
+    </div>
   </div>
 </ion-content>

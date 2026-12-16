@@ -66,6 +66,7 @@ export class DashboardPage implements OnInit {
         this.offlineMode = false;
         // Refresh kembali data tiap buka hlm dashboard
         this.getDashboardData();
+        this.cdr.detectChanges();
       },
       (error) => {
         this.offlineMode = true;
@@ -92,6 +93,7 @@ export class DashboardPage implements OnInit {
           if (this.offlineMode) {
             this.offlineMode = false;
             this.getDashboardData();
+            this.cdr.detectChanges();
           }
         },
         (error) => {

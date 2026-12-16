@@ -5,9 +5,9 @@
       <ion-menu-button></ion-menu-button>
     </ion-buttons>
   </ion-toolbar>
-  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+  <!-- <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
     Anda sedang offline, beberapa fitur mungkin tidak tersedia.
-  </ion-item>
+  </ion-item> -->
 </ion-header>
 
 <ion-content [fullscreen]="true">
@@ -16,33 +16,42 @@
       <ion-title size="large">location</ion-title>
     </ion-toolbar>
   </ion-header>
-  <div *ngIf="isLoading"
-    style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
-    <!-- <ion-text>Memuat...</ion-text> -->
-    <ion-spinner name="circular"></ion-spinner>
+
+  <div *ngIf="offlineMode" id="offline-fallback">
+    <ion-icon name="cloud-offline-outline" id="offline-icon"></ion-icon>
+    <h2 id="offline-title">Anda Sedang Offline</h2>
+    <p id="offline-text">Tidak ada koneksi internet, beberapa fitur mungkin tidak tersedia.</p>
   </div>
-  <div>
-    <ion-list lines="none">
-      <ion-item>
-        <ion-card *ngIf="!selectedLocation">
-          <ion-card-content>
-            <ion-label>Klik salah satu lokasi untuk menampilkan detail cabang</ion-label>
-          </ion-card-content>
-        </ion-card>
-        <ion-card *ngIf="selectedLocation">
-          <ion-card-header>
-            <h3>{{ selectedLocation.name }}</h3>
-          </ion-card-header>
-          <ion-card-content>
-            <ion-label><b>Alamat:</b> {{ selectedLocation.address }}</ion-label>
-            <ion-label><b>Jam Operasional:</b> {{ selectedLocation.open_time.slice(0, 5) }} - {{
-              selectedLocation.close_time.slice(0, 5) }}</ion-label>
-          </ion-card-content>
-        </ion-card>
-      </ion-item>
-      <ion-item>
-        <div id="map"></div>
-      </ion-item>
-    </ion-list>
+
+  <div id="content" *ngIf="!offlineMode"> 
+    <div *ngIf="isLoading"
+      style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
+      <!-- <ion-text>Memuat...</ion-text> -->
+      <ion-spinner name="circular"></ion-spinner>
+    </div>
+    <div>
+      <ion-list lines="none">
+        <ion-item>
+          <ion-card *ngIf="!selectedLocation">
+            <ion-card-content>
+              <ion-label>Klik salah satu lokasi untuk menampilkan detail cabang</ion-label>
+            </ion-card-content>
+          </ion-card>
+          <ion-card *ngIf="selectedLocation">
+            <ion-card-header>
+              <h3>{{ selectedLocation.name }}</h3>
+            </ion-card-header>
+            <ion-card-content>
+              <ion-label><b>Alamat:</b> {{ selectedLocation.address }}</ion-label>
+              <ion-label><b>Jam Operasional:</b> {{ selectedLocation.open_time.slice(0, 5) }} - {{
+                selectedLocation.close_time.slice(0, 5) }}</ion-label>
+            </ion-card-content>
+          </ion-card>
+        </ion-item>
+        <ion-item>
+          <div id="map"></div>
+        </ion-item>
+      </ion-list>
+    </div>
   </div>
 </ion-content>
