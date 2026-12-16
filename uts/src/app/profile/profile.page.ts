@@ -3,6 +3,8 @@ import { AccountService } from '../account-service';
 import { ChangeDetectorRef } from '@angular/core';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Router } from '@angular/router';
+import { interval, Subscription } from 'rxjs';
+import {ProductService} from '../product-service';
 
 
 // halaman profil, untuk mengganti foto profil, username, dan password
@@ -26,11 +28,16 @@ export class ProfilePage implements OnInit {
 
   isEmptyUsername: boolean = false; // true kalau username dikosongkan saat menyimpan, memunculkan chip error
 
+  offlineMode: boolean = false;
+  timerSubscription: Subscription | undefined;
+  offlineModeIntervalCheck: number = 5000; // ms
+
   // angular memberikan account service yang dipakai bersama
   constructor(
     public accService: AccountService,
     private cdr: ChangeDetectorRef,
-    private router: Router
+    private router: Router,
+    private productService: ProductService
   ) { }
 
   ngOnInit() {
@@ -39,6 +46,7 @@ export class ProfilePage implements OnInit {
 
   ionViewDidEnter() {
     this.setup();
+    this.startTimer();
   }
 
   setup(){
@@ -47,35 +55,68 @@ export class ProfilePage implements OnInit {
       return;
     }
 
-    let loggedInUserId = -1;
-
-    if (localStorage.getItem('loggedInUserId')) {
-      loggedInUserId = parseInt(localStorage.getItem('loggedInUserId')!);
-    }
-
-    this.accService.refreshUserData(loggedInUserId).subscribe(
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
       (response) => {
-        // console.log(response);
-        this.accService.user = response.data;
-        // ambil url foto dan username yang tersimpan untuk mengisi form
-        this.username = this.accService.user.username;
-        this.imageType = this.accService.user.url_type;
+        let loggedInUserId = -1;
 
-        if (this.imageType === 'local') {
-          this.base64 = this.accService.user.profile_picture;
-          this.url = '';
-        } else {
-          this.url = this.accService.user.profile_picture;
-          this.base64 = '';
+        if (localStorage.getItem('loggedInUserId')) {
+          loggedInUserId = parseInt(localStorage.getItem('loggedInUserId')!);
         }
-        this.cdr.markForCheck();
+
+        this.offlineMode = false;
+
+        this.accService.refreshUserData(loggedInUserId).subscribe(
+          (response) => {
+            // console.log(response);
+            this.accService.user = response.data;
+            // ambil url foto dan username yang tersimpan untuk mengisi form
+            this.username = this.accService.user.username;
+            this.imageType = this.accService.user.url_type;
+
+            if (this.imageType === 'local') {
+              this.base64 = this.accService.user.profile_picture;
+              this.url = '';
+            } else {
+              this.url = this.accService.user.profile_picture;
+              this.base64 = '';
+            }
+
+            this.cdr.detectChanges();
+          },
+          (error) => {
+            console.error(error.error.message);
+          }
+        );
       },
       (error) => {
-        console.error(error.error.message);
-        this.cdr.markForCheck();
+        this.offlineMode = true;
+        this.cdr.detectChanges();
       }
     );
-    this.cdr.markForCheck();
+  }
+
+  startTimer() {
+    this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          // Jika sebelumnya offline, dan sekarang online, refresh data dashboard
+          if (this.offlineMode) {
+            this.offlineMode = false;
+            this.setup();
+            this.cdr.detectChanges();
+          }
+        },
+        (error) => {
+          // Jika sebelumnya online, dan sekarang offline, set offlineMode ke true
+          if (!this.offlineMode) {
+            this.offlineMode = true;
+            this.cdr.detectChanges();
+          }
+        }
+      );
+    });
   }
 
   // true kalau url foto kosong atau formatnya benar, dipakai layar untuk memilih foto dan memunculkan chip error

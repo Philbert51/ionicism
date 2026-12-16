@@ -5,6 +5,9 @@
     </ion-buttons>
     <ion-title>Profile</ion-title>
   </ion-toolbar>
+  <ion-item color="danger" *ngIf="offlineMode" class="info-offline">
+    Anda sedang offline, beberapa fitur mungkin tidak tersedia.
+  </ion-item>
 
 </ion-header>
 
@@ -46,23 +49,23 @@
         <div class="input-group">
           <ion-item lines="none" class="custom-input">
             <ion-icon name="person-outline" slot="start"></ion-icon>
-            <ion-input type="text" placeholder="Username" [(ngModel)]="username"></ion-input>
+            <ion-input [disabled]="offlineMode" type="text" placeholder="Username" [(ngModel)]="username"></ion-input>
           </ion-item>
         </div>
 
         <ion-label class="input-field-label">Image Type</ion-label>
 
-        <div class="input-group">
-          <ion-radio-group [(ngModel)]="imageType">
+        <div class="input-group" >
+          <ion-radio-group [disabled]="offlineMode" [(ngModel)]="imageType">
             <ion-radio class="radio-top" value="external" justify="start" labelPlacement="end">
               URL
             </ion-radio>
-            <ion-radio value="local" justify="start" labelPlacement="end">
+            <ion-radio [disabled]="offlineMode" value="local" justify="start" labelPlacement="end">
               Camera
             </ion-radio>
           </ion-radio-group>
 
-          <ion-button *ngIf="imageType == 'local'" expand="block" shape="round" class="profile-btn"
+          <ion-button [disabled]="offlineMode" *ngIf="imageType == 'local'" expand="block" shape="round" class="profile-btn"
             (click)="captureImage()" color='secondary'>
             Take Picture
           </ion-button>
@@ -72,7 +75,7 @@
           <ion-label class="input-field-label">Image URL</ion-label>
           <ion-item lines="none" class="custom-input">
             <ion-icon name="image-outline" slot="start"></ion-icon>
-            <ion-textarea placeholder="Profile Image URL" [autoGrow]="true" [(ngModel)]="url"></ion-textarea>
+            <ion-textarea [disabled]="offlineMode" placeholder="Profile Image URL" [autoGrow]="true" [(ngModel)]="url"></ion-textarea>
           </ion-item>
         </div>
 
@@ -90,7 +93,7 @@
           </ion-text>
         </ion-chip>
 
-        <ion-button expand="block" shape="round" class="profile-btn" (click)="saveProfile()">
+        <ion-button [disabled]="offlineMode"expand="block" shape="round" class="profile-btn" (click)="saveProfile()">
           Save profile
         </ion-button>
       </ion-card-content>
@@ -103,7 +106,7 @@
         <div class="input-group">
           <ion-item lines="none" class="custom-input">
             <ion-icon name="lock-closed-outline" slot="start"></ion-icon>
-            <ion-input type="password" placeholder="Old Password" [(ngModel)]="oldPassword"></ion-input>
+            <ion-input [disabled]="offlineMode" type="password" placeholder="Old Password" [(ngModel)]="oldPassword"></ion-input>
           </ion-item>
         </div>
 
@@ -111,7 +114,7 @@
         <div class="input-group">
           <ion-item lines="none" class="custom-input">
             <ion-icon name="key-outline" slot="start"></ion-icon>
-            <ion-input type="password" placeholder="New Password" [(ngModel)]="newPassword"></ion-input>
+            <ion-input [disabled]="offlineMode" type="password" placeholder="New Password" [(ngModel)]="newPassword"></ion-input>
           </ion-item>
         </div>
 
@@ -119,7 +122,7 @@
         <div class="input-group">
           <ion-item lines="none" class="custom-input">
             <ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
-            <ion-input type="password" placeholder="Confirm Password" [(ngModel)]="confirmPassword"></ion-input>
+            <ion-input [disabled]="offlineMode"  type="password" placeholder="Confirm Password" [(ngModel)]="confirmPassword"></ion-input>
           </ion-item>
         </div>
 
@@ -127,7 +130,7 @@
               name="close"></ion-icon>{{errormsg}}</ion-text>
         </ion-chip>
 
-        <ion-button expand="block" shape="round" class="profile-btn" (click)="changePassword()">
+        <ion-button [disabled]="offlineMode" expand="block" shape="round" class="profile-btn" (click)="changePassword()">
           Change password
         </ion-button>
       </ion-card-content>
