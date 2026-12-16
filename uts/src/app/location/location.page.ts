@@ -77,18 +77,14 @@ export class LocationPage implements OnInit {
           // Jika sebelumnya offline, dan sekarang online, refresh data dashboard
           if (this.offlineMode) {
             this.offlineMode = false;
+            this.getAllLocations();
             this.cdr.detectChanges(); // buat ulang <div id="map"> di DOM dulu
-            this.getAllLocations();   // otomatis panggil initializeMap() karena this.map === null
           }
         },
         (error) => {
           // Jika sebelumnya online, dan sekarang offline, set offlineMode ke true
           if (!this.offlineMode) {
             this.offlineMode = true;
-            if (this.map) {
-              this.map.remove();
-              this.map = null;
-            }
             this.cdr.detectChanges();
           }
         }
@@ -146,8 +142,10 @@ export class LocationPage implements OnInit {
 
     // Click listener untuk marker
       marker.on('click', () => {
-        this.selectedLocation = this.locations[i];
-        this.cdr.detectChanges();
+        if (!this.offlineMode){
+          this.selectedLocation = this.locations[i];
+          this.cdr.detectChanges();
+        }
       });
     // Alternatif cara menggunakan .bindPopup()
       // marker.bindPopup(`
