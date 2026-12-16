@@ -52,6 +52,11 @@ export class ProfilePage implements OnInit {
     this.startTimer();
   }
 
+  ionViewWillLeave() {
+    // deletes timer so no leak ghghghg
+    this.timerSubscription?.unsubscribe();
+  }
+
   setup(){
     this.isLoading = true;
     this.cdr.detectChanges();
@@ -90,7 +95,7 @@ export class ProfilePage implements OnInit {
             
             this.isLoading = false;
             this.isFirstLoading = false;
-            
+
             this.cdr.detectChanges();
           },
           (error) => {

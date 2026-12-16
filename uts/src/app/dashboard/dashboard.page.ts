@@ -103,6 +103,7 @@ export class DashboardPage implements OnInit {
       );
     });
   }
+  
 
   getDashboardData() {
     this.isLoading = true;
