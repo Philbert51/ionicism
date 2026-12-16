@@ -125,6 +125,7 @@ export class ProductPage implements OnInit {
                 this.cdr.detectChanges();
               },
               (error) => {
+                this.offlineMode = true;
                 console.error(error.error.message);
               }
             );
