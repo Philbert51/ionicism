@@ -6,7 +6,7 @@
     <ion-title>Transaksi Baru</ion-title>
   </ion-toolbar>
 
-  <div class="header-action">
+  <div class="header-action" *ngIf="!offlineMode">
     <!-- <ion-button (click)="refreshData()" expand="block" class="ion-margin-bottom" color="secondary">
       Refresh
     </ion-button> -->
@@ -26,55 +26,63 @@
     </ion-toolbar>
   </ion-header>
 
-  <div *ngIf="products.length === 0">
-    <ion-label class="info-container">
-      <h1>Tidak Ada Produk</h1>
-    </ion-label>
+  <div *ngIf="offlineMode" id="offline-fallback">
+    <ion-icon name="cloud-offline-outline" id="offline-icon"></ion-icon>
+    <h2 id="offline-title">Anda Sedang Offline</h2>
+    <p id="offline-text">Tidak ada koneksi internet, beberapa fitur mungkin tidak tersedia.</p>
   </div>
 
-  <div *ngFor="let product of products" class="kartu-produk">
-    <ion-card *ngIf="product.isDeleted === false">
-      <ion-grid>
-        <ion-row>
-          <ion-col size="auto" class="ion-align-self-center">
-            <div *ngIf="product.imageUrl !== ''">
-              <ion-img [src]="product.imageUrl" alt="{{ product.name }}" class="img-kotak"></ion-img>
-            </div>
-            <div *ngIf="product.imageUrl === ''">
-              <img src="https://ubaya.fun/no_image.jpg" alt="{{ product.name }}" class="img-kotak">
-            </div>
-          </ion-col>
-          <ion-col class="ion-align-self-center">
-            <div routerLink="/detail-product/{{product.id - 1}}">
-              <h3>{{ product.name }}</h3>
-              <div>
-                <h5>Stok: {{ product.stock }}</h5>
-              </div>
-              <div class="ion-margin-top">
-                <h4>Rp.{{ product.sellingPrice }}</h4>
-              </div>
-            </div>
+  <div id="content" *ngIf="!offlineMode">
+    <div *ngIf="products.length === 0">
+      <ion-label class="info-container">
+        <h1>Tidak Ada Produk</h1>
+      </ion-label>
+    </div>
 
-            <div class="product-actions ion-margin-top">
-              <div class="quantity-controls">
-                <ion-button (click)="KurangQty(product.id)" [disabled]="isOne(product.id)">
-                  <ion-icon name="remove-outline"></ion-icon>
-                </ion-button>
-                <ion-label>{{ quantity(product.id) }}</ion-label>
-                <ion-button (click)="TambahQty(product.id)" [disabled]="isMaxed(product.id)">
-                  <ion-icon name="add-outline"></ion-icon>
-                </ion-button>
+    <div *ngFor="let product of products" class="kartu-produk">
+      <ion-card *ngIf="product.isDeleted === false">
+        <ion-grid>
+          <ion-row>
+            <ion-col size="auto" class="ion-align-self-center">
+              <div *ngIf="product.imageUrl !== ''">
+                <ion-img [src]="product.imageUrl" alt="{{ product.name }}" class="img-kotak"></ion-img>
+              </div>
+              <div *ngIf="product.imageUrl === ''">
+                <img src="https://ubaya.fun/no_image.jpg" alt="{{ product.name }}" class="img-kotak">
+              </div>
+            </ion-col>
+            <ion-col class="ion-align-self-center">
+              <div routerLink="/detail-product/{{product.id - 1}}">
+                <h3>{{ product.name }}</h3>
+                <div>
+                  <h5>Stok: {{ product.stock }}</h5>
+                </div>
+                <div class="ion-margin-top">
+                  <h4>Rp.{{ product.sellingPrice }}</h4>
+                </div>
               </div>
 
-              <!-- <ion-button (click)="TambahKeKeranjang(product.id, product.sellingPrice)"
-                [disabled]="isStockEmpty(product.id) " class="add-cart-button">
-                <ion-icon slot="start" name="cart"></ion-icon>
-                {{quantity(product.id) != 0 ? 'Sudah di keranjang': 'Tambah ke Keranjang'}}
-              </ion-button> -->
-            </div>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
-    </ion-card>
+              <div class="product-actions ion-margin-top">
+                <div class="quantity-controls">
+                  <ion-button (click)="KurangQty(product.id)" [disabled]="isOne(product.id)">
+                    <ion-icon name="remove-outline"></ion-icon>
+                  </ion-button>
+                  <ion-label>{{ quantity(product.id) }}</ion-label>
+                  <ion-button (click)="TambahQty(product.id)" [disabled]="isMaxed(product.id)">
+                    <ion-icon name="add-outline"></ion-icon>
+                  </ion-button>
+                </div>
+
+                <!-- <ion-button (click)="TambahKeKeranjang(product.id, product.sellingPrice)"
+                    [disabled]="isStockEmpty(product.id) " class="add-cart-button">
+                    <ion-icon slot="start" name="cart"></ion-icon>
+                    {{quantity(product.id) != 0 ? 'Sudah di keranjang': 'Tambah ke Keranjang'}}
+                  </ion-button> -->
+              </div>
+            </ion-col>
+          </ion-row>
+        </ion-grid>
+      </ion-card>
+    </div>
   </div>
 </ion-content>

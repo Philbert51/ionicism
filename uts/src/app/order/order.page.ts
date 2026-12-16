@@ -3,6 +3,7 @@ import { ProductService } from '../product-service';
 import { TransactionService } from '../transaction-service';
 import { CartService } from '../cart-service';
 import { remove } from 'dexie';
+import { interval, Subscription } from 'rxjs';
 
 // halaman order, tempat memilih produk dan memasukkannya ke keranjang
 @Component({
@@ -19,6 +20,9 @@ export class OrderPage implements OnInit {
     private transactionService: TransactionService,
     private cartService: CartService,
     private cdr: ChangeDetectorRef) { }
+  offlineModeIntervalCheck: number = 5000; // ms
+  offlineMode: boolean = false;
+  timerSubscription: Subscription | undefined;
 
 
   // daftar produk yang tampil di layar, diganti hasil pencarian saat sedang mencari
@@ -41,13 +45,63 @@ export class OrderPage implements OnInit {
   // these are references to the service arrays, not copies
   ngOnInit() {
     //this.refreshData();
-    this.loadProducts();
-    this.transactionService.loadCart();
-
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        this.productService.getAllCategory().subscribe(
+          (response) => {
+            this.loadProducts();
+            this.transactionService.loadCart();
+          },
+          (error) => {
+            console.error(error.error?.message || error);
+            this.cdr.detectChanges();
+          },
+        );
+      },
+      (error) => {
+        console.error(error.error?.message || error);
+        this.offlineMode = true;
+        this.cdr.detectChanges();
+      }
+    );
+    this.startTimer();
   }
+
+  ionViewWillLeave() {
+    this.timerSubscription?.unsubscribe(); // stop the timer when leaving the page
+  }
+
+  startTimer(){
+    this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          // kalau sebelumnya offline, sekarang online, maka muat ulang data
+          if (this.offlineMode) {
+            this.offlineMode = false;
+            this.loadProducts();
+            this.transactionService.loadCart();
+            this.cdr.detectChanges();
+          }
+        },
+        (error) => {
+          // kalau sebelumnya online, sekarang offline, maka tampilkan pesan
+          if (!this.offlineMode) {
+            this.offlineMode = true;
+            console.error('Koneksi terputus, masuk mode offline');
+            this.cdr.detectChanges();
+          }
+        }
+      );
+    });
+  }
+
   ionViewWillEnter() {
     this.cdr.markForCheck();
   }
+
   loadProducts() {
     this.productService.getAllProduct().subscribe(
       (response) => {
