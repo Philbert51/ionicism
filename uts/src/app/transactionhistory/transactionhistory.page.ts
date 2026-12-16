@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AccountService } from '../account-service';
 import {ProductService} from '../product-service';
 import { interval, Subscription } from 'rxjs';
+import { LoadingController } from '@ionic/angular'; // LoadingController untuk menampilkan indikator loading saat memuat data produk
 
 // halaman riwayat transaksi, menampilkan transaksi yang sudah selesai sesuai filter periode
 @Component({
@@ -30,7 +31,10 @@ export class TransactionhistoryPage implements OnInit {
   timerSubscription: Subscription | undefined;
   offlineModeIntervalCheck: number = 5000; // ms
 
-  constructor(private transactionservice: TransactionService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef, private productService: ProductService) { }
+  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
+  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+
+  constructor(private transactionservice: TransactionService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef, private productService: ProductService, private loadingCtrl: LoadingController) { }
 
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   ngOnInit() {
@@ -42,7 +46,7 @@ export class TransactionhistoryPage implements OnInit {
 
     // default tampilkan transaksi hr ini
     this.jenisTampilan = "hariini";
-    this.getTransactions();
+    // this.getTransactions(); // pakai di willEnter aja
   }
 
   ionViewWillLeave() {
@@ -50,7 +54,9 @@ export class TransactionhistoryPage implements OnInit {
     this.timerSubscription?.unsubscribe();
   }
 
-  getTransactions() {
+  async getTransactions() {
+    this.isLoading = true;
+    this.cdr.detectChanges();
     if (this.jenisTampilan == "hariini") {
       this.transactionservice.getTransactionToday().subscribe(
         (data) => {
@@ -61,9 +67,15 @@ export class TransactionhistoryPage implements OnInit {
           else {
             this.adaData = false;
           }
+
           this.totalRevenue = this.countRevenue();
           this.totalProfit = this.countProfit();
           this.numOfTransactions = this.transactions.length;
+
+          this.isLoading = false;
+
+          this.isFirstLoading = false;
+          
           this.cdr.markForCheck();
         }
       );
@@ -81,6 +93,7 @@ export class TransactionhistoryPage implements OnInit {
           else {
             this.adaData = false;
           }
+          this.isLoading = false;
           this.totalRevenue = this.countRevenue();
           this.totalProfit = this.countProfit();
           this.numOfTransactions = this.transactions.length;
@@ -99,6 +112,7 @@ export class TransactionhistoryPage implements OnInit {
           else {
             this.adaData = false;
           }
+          this.isLoading = false;
           this.totalRevenue = this.countRevenue();
           this.totalProfit = this.countProfit();
           this.numOfTransactions = this.transactions.length;
@@ -141,6 +155,9 @@ export class TransactionhistoryPage implements OnInit {
 
   // jalan setiap kali halaman ditampilkan lagi, jadi data ikut diperbarui saat kembali dari halaman lain
   ionViewWillEnter() {
+    this.isLoading = true;
+    this.cdr.detectChanges(); // <-- cdr dipasang di sini (di luar subscribe)
+
     if (this.accountService.isLogin == false) {
       this.router.navigate(['/login']);
       return;

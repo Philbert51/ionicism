@@ -38,6 +38,9 @@ export class DashboardPage implements OnInit {
   timerSubscription: Subscription | undefined;
   offlineModeIntervalCheck: number = 5000; // ms
 
+  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
+  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+
   constructor(private transactionservice: TransactionService, private productservice: ProductService, private router: Router, private accountService: AccountService, private cdr: ChangeDetectorRef, private productService: ProductService) {
     this.username = this.accountService.getUsername();
   }
@@ -53,18 +56,23 @@ export class DashboardPage implements OnInit {
   }
 
   ionViewWillEnter() {
+    this.isLoading = true;
+    this.cdr.detectChanges();
+    
     // cek koneksi dulu
     this.productService.cekKoneksi().subscribe(
       (response) => {
         this.offlineMode = false;
         // Refresh kembali data tiap buka hlm dashboard
-        this.getDashboardData();
+        
       },
       (error) => {
         this.offlineMode = true;
+        this.isLoading = false;
         this.cdr.detectChanges();
       }
     );
+    this.getDashboardData();
     this.startTimer();
   }
 
@@ -97,6 +105,9 @@ export class DashboardPage implements OnInit {
   }
 
   getDashboardData() {
+    this.isLoading = true;
+    this.cdr.detectChanges();
+
     this.transactionservice.getDashboardSummary().subscribe(
       (data) => {
         this.dashboardData = data;
@@ -115,7 +126,9 @@ export class DashboardPage implements OnInit {
 
         this.adaTodaysBestSeller = this.dashboardData.adaTodaysBestSeller;
         this.adaAllTimeBestSeller = this.dashboardData.adaAllTimeBestSeller;
-
+        
+        this.isLoading = false;
+        this.isFirstLoading = false;
         this.cdr.detectChanges();
       }
     );

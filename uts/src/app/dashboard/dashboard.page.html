@@ -20,6 +20,11 @@
   <!-- <ion-button expand="block" (click)="ngOnInit()" class="ion-margin" color="secondary">
     Refresh
   </ion-button> -->
+  <div *ngIf="isLoading"
+    style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
+    <!-- <ion-text>Memuat...</ion-text> -->
+    <ion-spinner name="circular"></ion-spinner>
+  </div>
   <ion-text color="primary">
     <h1>Hello, {{username}}!</h1>
   </ion-text>
@@ -36,7 +41,7 @@
             </div>
             <div class="card-number">
               <!-- replace koma agar dengan tanda koma -->
-              <ion-text>Rp{{ offlineMode ? ' -' : todaysRevenue | number }}</ion-text>
+              <ion-text>Rp{{ offlineMode || (isLoading && isFirstLoading) ? ' -' : (todaysRevenue | number) }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -52,7 +57,7 @@
               <ion-text>Keuntungan</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>Rp{{ offlineMode ? ' -' : todaysProfit | number }}</ion-text>
+              <ion-text>Rp{{ offlineMode || (isLoading && isFirstLoading) ? ' -' : (todaysProfit | number) }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -68,7 +73,7 @@
               <ion-text>Item Terjual</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>{{ offlineMode ? ' -' : todaysItemsSold }}</ion-text>
+              <ion-text>{{ offlineMode || (isLoading && isFirstLoading) ? ' -' : todaysItemsSold }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -81,7 +86,7 @@
               <ion-text>Jumlah Transaksi</ion-text>
             </div>
             <div class="card-number">
-              <ion-text>{{ offlineMode ? ' -' : todaysTransactionNumber}}</ion-text>
+              <ion-text>{{ offlineMode || (isLoading && isFirstLoading) ? ' -' : todaysTransactionNumber }}</ion-text>
             </div>
           </ion-card-content>
         </ion-card>
@@ -96,10 +101,15 @@
               <ion-icon name="trophy-outline" class="icon-margin icon-size" color="primary"></ion-icon>
               <ion-text>Produk Terlaris</ion-text>
             </div>
-            <div *ngIf="!adaTodaysBestSeller">
+            <div *ngIf="offlineMode || (isLoading && isFirstLoading)">
+              <ion-text>-</ion-text>
+            </div>
+            
+            <div *ngIf="!adaTodaysBestSeller && !offlineMode && !(isLoading && isFirstLoading)">
               <ion-text>Belum ada produk terjual</ion-text>
             </div>
-            <ion-item lines="none" class="product-item-style" *ngIf="adaTodaysBestSeller">
+
+            <ion-item lines="none" class="product-item-style" *ngIf="adaTodaysBestSeller && !offlineMode && !(isLoading && isFirstLoading)">
               <div>
                 <ion-label color="medium" class="prod-name"><b>{{ todaysBestSellerProduct.name }}</b></ion-label>
                 <ion-label color="medium" class="prod-name">Jumlah terjual: {{ todaysBestSellerQty }}</ion-label>
@@ -139,15 +149,15 @@
               <ion-text>Produk Terlaris All Time</ion-text>
             </div>
 
-            <div *ngIf="offlineMode">
+            <div *ngIf="offlineMode || (isLoading && isFirstLoading)">
               <ion-text>-</ion-text>
             </div>
 
-            <div *ngIf="!adaAllTimeBestSeller && !offlineMode">
+            <div *ngIf="!adaAllTimeBestSeller && !offlineMode && !(isLoading && isFirstLoading)">
               <ion-text>Belum ada produk terjual</ion-text>
             </div>
 
-            <ion-item lines="none" class="product-item-style" *ngIf="adaAllTimeBestSeller && !offlineMode">
+            <ion-item lines="none" class="product-item-style" *ngIf="adaAllTimeBestSeller && !offlineMode && !(isLoading && isFirstLoading)">
               <div>
                 <ion-label color="medium" class="prod-name"><b>{{ bestSellerProduct.name }}</b></ion-label>
                 <ion-label color="medium" class="prod-name">Jumlah terjual: {{ bestSellerQty }}</ion-label>

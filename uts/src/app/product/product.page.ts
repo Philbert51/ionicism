@@ -7,8 +7,6 @@ import { ChangeDetectorRef } from '@angular/core';
 import { Dexieservice } from '../dexieservice';
 import { interval, Subscription } from 'rxjs';
 
-import { LoadingController } from '@ionic/angular'; // LoadingController untuk menampilkan indikator loading saat memuat data produk
-
 // halaman daftar produk dengan pencarian dan tombol hapus
 @Component({
   selector: 'app-product',
@@ -35,19 +33,10 @@ export class ProductPage implements OnInit {
     private animCtrl: AnimationController,
     private cdr: ChangeDetectorRef,
     private dex: Dexieservice,
-    private loadingCtrl: LoadingController, // LoadingController untuk menampilkan indikator loading saat memuat data produk
   ) { }
 
   isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
   isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
-
-  async showLoading() {
-    const loading = await this.loadingCtrl.create({
-      message: 'Memuat...',
-    });
-
-    await loading.present();
-  }
 
   // ionic menyimpan halaman di cache, jadi fungsi ini hanya jalan sekali dan tidak di setiap kunjungan
   ngOnInit() {
@@ -65,6 +54,17 @@ export class ProductPage implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
+    // Jika ProductService sudah punya data dari kunjungan sebelumnya,
+    // langsung tampilkan dulu agar tidak dianggap loading pertama kali
+    if (this.productService.product.length > 0) {
+      this.originalProductList = this.productService.product;
+      this.products = this.productService.product;
+      this.productsLength = this.getNotDeletedProductCount();
+      this.isFirstLoading = false;
+    }
+    
+    this.isLoading = true;
+    this.cdr.detectChanges();
 
     // cek koneksi dulu
     this.productService.cekKoneksi().subscribe(
@@ -77,7 +77,9 @@ export class ProductPage implements OnInit {
             this.loadProducts();
           },
           (error) => {
-            console.error(error.error.message);
+            this.isLoading = false;
+            console.error(error.error?.message || error);
+            this.cdr.detectChanges();
           },
         );
       },
@@ -89,6 +91,8 @@ export class ProductPage implements OnInit {
           this.originalProductList = this.productService.product;
           this.products = this.productService.product;
           this.productsLength = this.getNotDeletedProductCount();
+          this.isLoading = false;
+          this.isFirstLoading = false;
           this.cdr.detectChanges();
         });
       },
@@ -150,13 +154,9 @@ export class ProductPage implements OnInit {
   }
 
 
-  async loadProducts() {
+  loadProducts() {
     this.isLoading = true;
-    this.cdr.detectChanges(); // <-- cdr dipasang di sini (di luar subscribe)
-
-    if (this.isFirstLoading) {
-      await this.showLoading();
-    }
+    this.cdr.detectChanges();
 
     this.productService.getAllProduct().subscribe(
       (response) => {
@@ -166,11 +166,6 @@ export class ProductPage implements OnInit {
         this.productsLength = this.getNotDeletedProductCount();
 
         this.isLoading = false;
-
-        if (this.isFirstLoading) {
-          this.loadingCtrl.dismiss();
-        }
-        
         this.isFirstLoading = false;
 
         this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
@@ -179,9 +174,6 @@ export class ProductPage implements OnInit {
       (error) => {
         this.isLoading = false;
         // console.error(error.error?.message || error);
-        if (this.isFirstLoading) {
-          this.loadingCtrl.dismiss();
-        }
         this.cdr.detectChanges(); // <-- cdr dipasang di sini (di dalam subscribe)
       },
     );

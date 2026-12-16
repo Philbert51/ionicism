@@ -32,6 +32,9 @@ export class ProfilePage implements OnInit {
   timerSubscription: Subscription | undefined;
   offlineModeIntervalCheck: number = 5000; // ms
 
+  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
+  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+
   // angular memberikan account service yang dipakai bersama
   constructor(
     public accService: AccountService,
@@ -44,12 +47,15 @@ export class ProfilePage implements OnInit {
     this.setup();
   }
 
-  ionViewDidEnter() {
+  ionViewWillEnter() {
     this.setup();
     this.startTimer();
   }
 
   setup(){
+    this.isLoading = true;
+    this.cdr.detectChanges();
+
     if (!this.accService.isLogin) {
       this.router.navigate(['/login']);
       return;
@@ -81,7 +87,10 @@ export class ProfilePage implements OnInit {
               this.url = this.accService.user.profile_picture;
               this.base64 = '';
             }
-
+            
+            this.isLoading = false;
+            this.isFirstLoading = false;
+            
             this.cdr.detectChanges();
           },
           (error) => {

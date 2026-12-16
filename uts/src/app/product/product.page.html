@@ -9,11 +9,9 @@
     Anda sedang offline, beberapa fitur mungkin tidak tersedia.
   </ion-item>
 
-  <!-- Indikator halus untuk refresh ke-2, ke-3, dst. -->
-  <ion-progress-bar *ngIf="isLoading && !isFirstLoading" type="indeterminate"></ion-progress-bar>
-
   <div class="header-action">
-    <ion-button routerLink="/product/create" [disabled]="offlineMode" expand="block" size="medium" class="ion-margin-bottom">
+    <ion-button routerLink="/product/create" [disabled]="offlineMode" expand="block" size="medium"
+      class="ion-margin-bottom">
       <ion-icon name="add-outline"></ion-icon>
       Tambah Produk
     </ion-button>
@@ -30,70 +28,78 @@
     </ion-toolbar>
   </ion-header>
 
-  <div class="ion-margin">
-    <ion-label>Jumlah Produk : {{ productsLength }}</ion-label>
+  <div *ngIf="isLoading" style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
+    <!-- <ion-text>Memuat...</ion-text> -->
+    <ion-spinner name="circular"></ion-spinner>
   </div>
 
-  <div *ngIf="products.length == 0">
-    <ion-label class="info-container">
-      <h1>Tidak Ada Produk</h1>
-    </ion-label>
-  </div>
+  <div *ngIf="!isFirstLoading || !isLoading">
+    <div class="ion-margin">
+      <ion-label>Jumlah Produk : {{ productsLength }}</ion-label>
+    </div>
 
-  <div *ngIf="products != []">
-    <div *ngFor="let product of products" [id]="'product' + product.id">
-      <ion-card *ngIf="product.isDeleted == false" class="kartu-produk">
-        <ion-grid>
-          <ion-row>
-            <ion-col size="auto" class="ion-align-self-center">
-              <div *ngIf="product.imageUrl !== ''">
-                <ion-img [src]="product.imageUrl" alt="{{ product.name }}" class="img-kotak"></ion-img>
-              </div>
-              <div *ngIf="product.imageUrl === ''">
-                <img src="https://ubaya.fun/no_image.jpg" alt="{{ product.name }}" class="img-kotak">
-              </div>
-            </ion-col>
+    <div *ngIf="products.length == 0">
+      <ion-label class="info-container">
+        <h1>Tidak Ada Produk</h1>
+      </ion-label>
+    </div>
 
-            <ion-col class="ion-align-self-center">
-              <div>
-                <h3>{{ product.name }}</h3>
+    <div *ngIf="products != []">
+      <div *ngFor="let product of products" [id]="'product' + product.id">
+        <ion-card *ngIf="product.isDeleted == false" class="kartu-produk">
+          <ion-grid>
+            <ion-row>
+              <ion-col size="auto" class="ion-align-self-center">
+                <div *ngIf="product.imageUrl !== ''">
+                  <ion-img [src]="product.imageUrl" alt="{{ product.name }}" class="img-kotak"></ion-img>
+                </div>
+                <div *ngIf="product.imageUrl === ''">
+                  <img src="https://ubaya.fun/no_image.jpg" alt="{{ product.name }}" class="img-kotak">
+                </div>
+              </ion-col>
+
+              <ion-col class="ion-align-self-center">
                 <div>
-                  <h5>Stok: {{ product.stock }}</h5>
+                  <h3>{{ product.name }}</h3>
+                  <div>
+                    <h5>Stok: {{ product.stock }}</h5>
+                  </div>
+                  <div class="ion-margin-top">
+                    <h4>Rp.{{ product.sellingPrice }}</h4>
+                  </div>
                 </div>
-                <div class="ion-margin-top">
-                  <h4>Rp.{{ product.sellingPrice }}</h4>
-                </div>
-              </div>
 
-              <!-- Baris 1: Tombol Detail (Full Width) -->
-              <ion-button expand="block" routerLink="/product/detail/{{product.id}}" color="secondary"
-                class="ion-margin-top">
-                <ion-icon name="eye-outline" slot="start"></ion-icon>
-                Detail
-              </ion-button>
+                <!-- Baris 1: Tombol Detail (Full Width) -->
+                <ion-button expand="block" routerLink="/product/detail/{{product.id}}" color="secondary"
+                  class="ion-margin-top">
+                  <ion-icon name="eye-outline" slot="start"></ion-icon>
+                  Detail
+                </ion-button>
 
-              <!-- Baris 2: Tombol Ubah dan Hapus (Berdampingan 50:50) -->
-              <ion-row class="ion-no-padding">
-                <!-- Kolom Kiri untuk Ubah -->
-                <ion-col size="6" class="btnUbah">
-                  <ion-button [disabled]="offlineMode" expand="block" routerLink="/product/edit/{{product.id}}">
-                    <ion-icon name="create-outline" slot="start"></ion-icon>
-                    Ubah
-                  </ion-button>
-                </ion-col>
+                <!-- Baris 2: Tombol Ubah dan Hapus (Berdampingan 50:50) -->
+                <ion-row class="ion-no-padding">
+                  <!-- Kolom Kiri untuk Ubah -->
+                  <ion-col size="6" class="btnUbah">
+                    <ion-button [disabled]="offlineMode" expand="block" routerLink="/product/edit/{{product.id}}">
+                      <ion-icon name="create-outline" slot="start"></ion-icon>
+                      Ubah
+                    </ion-button>
+                  </ion-col>
 
-                <!-- Kolom Kanan untuk Hapus -->
-                <ion-col size="6" class="btnHapus">
-                  <ion-button [disabled]="offlineMode" expand="block" color="danger" (click)="deleteProduct(product.id)">
-                    <ion-icon name="trash-outline" slot="start"></ion-icon>
-                    Hapus
-                  </ion-button>
-                </ion-col>
-              </ion-row>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-card>
+                  <!-- Kolom Kanan untuk Hapus -->
+                  <ion-col size="6" class="btnHapus">
+                    <ion-button [disabled]="offlineMode" expand="block" color="danger"
+                      (click)="deleteProduct(product.id)">
+                      <ion-icon name="trash-outline" slot="start"></ion-icon>
+                      Hapus
+                    </ion-button>
+                  </ion-col>
+                </ion-row>
+              </ion-col>
+            </ion-row>
+          </ion-grid>
+        </ion-card>
+      </div>
     </div>
   </div>
 </ion-content>

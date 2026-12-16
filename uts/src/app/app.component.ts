@@ -17,7 +17,8 @@ export class AppComponent {
   // utk splash screen
   timerSubscription: Subscription | undefined;
   timerCount: number = 0;
-  showSplash: boolean = true;
+
+  showSplash: boolean = false; //bypass splash screen biar cepet
 
   username: string = '';
   password: string = '';

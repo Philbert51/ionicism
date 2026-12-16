@@ -28,6 +28,9 @@ export class LocationPage implements OnInit {
   timerSubscription: Subscription | undefined;
   offlineModeIntervalCheck: number = 5000; // ms
 
+  isFirstLoading: boolean = true; // indikator untuk menampilkan loading pertama kali, dihapus setelah data produk berhasil dimuat
+  isLoading: boolean = false; // indikator untuk menampilkan loading saat memuat data produk, dihapus setelah data produk berhasil dimuat
+
   constructor(private cdr: ChangeDetectorRef, private locservice: LocationService, private accountService: AccountService, private router: Router, private productService: ProductService ) { }
 
   ngOnInit() {
@@ -53,6 +56,8 @@ export class LocationPage implements OnInit {
   }
 
   ionViewWillEnter() {
+    this.isLoading = true;
+    this.cdr.detectChanges();
     // cek koneksi dulu
     this.productService.cekKoneksi().subscribe(
       (response) => {
@@ -99,6 +104,9 @@ export class LocationPage implements OnInit {
   }
 
   getAllLocations() {
+    this.isLoading = true;
+    this.cdr.detectChanges();
+
     this.locservice.getAllLocations().subscribe(
       (data) => {
         this.locations = data;
@@ -109,7 +117,9 @@ export class LocationPage implements OnInit {
         else {
           this.updateMarkers();
         }
-        this.cdr.markForCheck()
+        this.isLoading = false;
+        this.isFirstLoading = false;
+        this.cdr.detectChanges();
       }
     );
   }
