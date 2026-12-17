@@ -4,7 +4,9 @@ import { AccountService } from './account-service';
 import { Router } from '@angular/router';
 import { defineCustomElements } from '@ionic/pwa-elements/loader';
 import { interval, Subscription } from 'rxjs';
-import { AnimationController } from '@ionic/angular/lazy';  // pakai lazy utk project Ionic 9 yg memakai Ionic Module
+import { AnimationController } from '@ionic/angular/lazy'; // pakai lazy utk project Ionic 9 yg memakai Ionic Module
+import { addIcons } from 'ionicons'; // icon untuk offline
+import { cloudOfflineOutline } from 'ionicons/icons'; // icon untuk offline
 
 // komponen akar aplikasi, mengelola splash screen, tema terang/gelap, menu samping, dan router outlet utama
 @Component({
@@ -33,13 +35,14 @@ export class AppComponent {
     public accountService: AccountService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private animationCtrl: AnimationController
+    private animationCtrl: AnimationController,
   ) {
     // memuat username dan nama lengkap yang tersimpan di localStorage (kosong jika belum ada)
     this.username = localStorage.getItem('app_username') ?? '';
     this.fullname = localStorage.getItem('app_fullname') ?? '';
     // mendaftarkan Ionic PWA Elements ke window (dibutuhkan fitur seperti modal kamera di browser)
     defineCustomElements(window);
+    addIcons({ cloudOfflineOutline }); // icon untuk offline
   }
   lightTheme = {
     // kumpulan variabel css ionic untuk mode terang, dipasang lewat ngstyle di app.component.html
@@ -328,20 +331,21 @@ export class AppComponent {
 
   // membuat dan memutar animasi fade-in sekaligus geser ke atas pada konten splash screen
   splashScreenAnim() {
-    const htmlElement = document.querySelector('.splash-content') as
-      HTMLElement;
+    const htmlElement = document.querySelector(
+      '.splash-content',
+    ) as HTMLElement;
     const animation = this.animationCtrl
       .create()
       .addElement(htmlElement)
       .duration(700) // durasi animasi dalam milidetik
-      .iterations(1) 
+      .iterations(1)
       .keyframes([
         { offset: 0, opacity: '0', transform: 'translateY(30px)' }, // mulai transparan dan bergeser 30px ke bawah
         { offset: 0.2, opacity: '0.2' },
         { offset: 0.4, opacity: '0.4' },
         { offset: 0.6, opacity: '0.6' },
         { offset: 0.8, opacity: '0.8' },
-        { offset: 1, opacity: '1', transform: 'translateY(0px)'}, // berakhir terlihat penuh di posisi normal
+        { offset: 1, opacity: '1', transform: 'translateY(0px)' }, // berakhir terlihat penuh di posisi normal
       ]);
     animation.play();
   }
