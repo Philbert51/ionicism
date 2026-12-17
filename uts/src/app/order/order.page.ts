@@ -37,6 +37,8 @@ export class OrderPage implements OnInit {
   // daftar lengkap produk dari server, disimpan terpisah supaya semua produk bisa dikembalikan saat pencarian dikosongkan
   originalProductList: any[] = [];
 
+  isLoading: boolean = true; // penanda status pemuatan data, digunakan untuk menampilkan spinner saat memuat produk dari server
+
 
   // dijalankan sekali saat halaman pertama kali dibuat (ionic menyimpan halaman di cache); pemuatan data dan cek koneksi kini dilakukan di ionViewWillEnter
   ngOnInit() {
@@ -78,6 +80,7 @@ export class OrderPage implements OnInit {
 
   // dipanggil setiap kali halaman akan tampil: mengecek koneksi, memuat kategori dan produk dari server, memuat keranjang dari localStorage, lalu memulai timer
   ionViewWillEnter() {
+    this.isLoading = true; // aktifkan spinner pemuatan saat halaman akan tampil
     // pastikan server dapat dijangkau terlebih dahulu
     this.productService.cekKoneksi().subscribe(
       (response) => {
@@ -115,6 +118,7 @@ export class OrderPage implements OnInit {
         this.originalProductList = this.productService.product;
         this.products = this.productService.product; // langsung isi variabel yang dirender oleh *ngFor
         //this.productsLength = this.getNotDeletedProductCount();
+        this.isLoading = false; // hentikan spinner pemuatan karena data sudah siap ditampilkan
         this.cdr.detectChanges(); // paksa deteksi perubahan di dalam subscribe agar tampilan segera terbarui
         //this.saveToDB(this.originalProductList);
       },

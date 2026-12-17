@@ -7,6 +7,11 @@
   </ion-toolbar>
 
   <div class="header-action" *ngIf="!offlineMode">
+    <div *ngIf="isLoading"
+      style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 2vh 0; gap: 8px;">
+      <!-- <ion-text>Memuat...</ion-text> -->
+      <ion-spinner name="circular"></ion-spinner>
+    </div>
     <!-- <ion-button (click)="refreshData()" expand="block" class="ion-margin-bottom" color="secondary">
       Refresh
     </ion-button> -->
