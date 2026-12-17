@@ -22,7 +22,7 @@ export class AppComponent {
   timerCount: number = 0;
 
   // status tampilan splash screen (diset false untuk melewati splash screen agar lebih cepat)
-  showSplash: boolean = false;
+  showSplash: boolean = true;
 
   // data identitas akun yang dibaca dari localStorage (username dan fullname) serta properti password
   username: string = '';
