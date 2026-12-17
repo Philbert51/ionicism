@@ -2,7 +2,8 @@ import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../../product-service';
 import { TransactionService } from '../../transaction-service';
-import {Router} from '@angular/router';
+import { Router } from '@angular/router';
+import { interval, Subscription } from 'rxjs';
 
 // halaman keranjang, menampilkan isi keranjang dari transactionService.cart (localStorage) hingga dikonfirmasi ke server
 @Component({
@@ -26,8 +27,15 @@ export class CartPage implements OnInit {
   detailProducts: any[] = []; // objek detail produk (nama, gambar, dll.) sejajar dengan urutan listOfProducts karena template membacanya berdasarkan indeks
   total: number = 0; // total harga seluruh item di keranjang, dihitung ulang oleh refreshCart
 
+  offlineModeIntervalCheck: number = 5000; // interval pengecekan koneksi ke server dalam milidetik (5 detik)
+  offlineMode: boolean = false; // penanda status offline; true menyembunyikan daftar produk dan menampilkan pesan offline
+  timerSubscription: Subscription | undefined; // menyimpan subscription interval pengecekan koneksi agar bisa dihentikan saat keluar halaman
+
   cart: any; // referensi ke objek keranjang aktif dari transactionService.cart (dimuat dari localStorage)
   cartProducts: any[] = []; // referensi ke daftar item (cart.items) pada keranjang aktif
+
+  isLoading: boolean = false; // penanda status penyimpanan data keranjang
+
   // menyuntikkan ActivatedRoute, ProductService, TransactionService, ChangeDetectorRef untuk pembaruan tampilan, serta Router untuk navigasi setelah konfirmasi
   constructor(private route: ActivatedRoute,
     private productService: ProductService,
@@ -38,6 +46,23 @@ export class CartPage implements OnInit {
 
   // dijalankan sekali saat halaman dibuat: mengambil referensi data service, memuat keranjang dari localStorage, lalu menghitung detail dan total
   ngOnInit() {
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        this.inisialisasiKeranjang(); // memuat keranjang dari localStorage dan menyusun detail/total
+        this.cdr.detectChanges(); // paksa deteksi perubahan agar tampilan segera terbarui
+        this.startTimer(); // mulai timer pengecekan koneksi ke server
+        // console.log("Koneksi ke server berhasil");
+      },
+      (error) => {
+        this.offlineMode = true;
+        // console.log("Tidak dapat terhubung ke server, mode offline aktif");
+      }
+    );
+  }
+
+  inisialisasiKeranjang() {
     // membaca id transaksi dari route, datang sebagai string
     // this.route.params.subscribe(params => {
     //   this.id = params['id'];
@@ -83,7 +108,39 @@ export class CartPage implements OnInit {
 
     // susun detail produk dan hitung total harga seluruh isi keranjang
     this.refreshCart();
+    this.cdr.detectChanges(); // paksa deteksi perubahan agar tampilan segera terbarui
   }
+
+  ionViewWillLeave() {
+    // hentikan timer pengecekan koneksi saat meninggalkan halaman agar tidak menumpuk interval
+    if (this.timerSubscription) {
+      this.timerSubscription.unsubscribe();
+    }
+  }
+
+  startTimer() {
+    this.timerSubscription?.unsubscribe(); // pencegahan kalau fungsi ini dipanggil lebih dari sekali, misal karena ionViewWillEnter dipanggil lagi
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          // jika sebelumnya offline tapi sekarang bisa terhubung, matikan mode offline dan muat ulang data produk dari server
+          if (this.offlineMode) {
+            this.offlineMode = false;
+            this.inisialisasiKeranjang();
+            this.cdr.detectChanges(); // paksa deteksi perubahan agar tampilan segera terbarui
+          }
+        },
+        (error) => {
+          // jika sebelumnya online tapi sekarang tidak bisa terhubung, aktifkan mode offline
+          if (!this.offlineMode) {
+            this.offlineMode = true;
+            this.cdr.detectChanges(); // paksa deteksi perubahan agar tampilan segera terbarui
+          }
+        }
+      );
+    });
+  }
+
   // dipanggil setiap kali halaman akan tampil, menandai komponen agar Angular memeriksa ulang tampilan
   ionViewWillEnter() {
     this.cdr.markForCheck();
@@ -140,36 +197,36 @@ export class CartPage implements OnInit {
       if (qty < items.stock) {
         return false;
       }
-      else{
+      else {
         return true;
       }
     }
-   return false;
+    return false;
   }
 
   // menambah jumlah produk sebanyak 1 di transactionService.cart.items (maksimal sesuai stok), memperbarui subtotal/total, lalu menyimpan ke localStorage
   // stok produk tidak dikurangi langsung di sini karena pengurangan stok dilakukan oleh backend saat konfirmasi transaksi
   plus(p_productId: number) {
     let item = this.productService.getProductById(p_productId);
-     let qty = this.quantity(p_productId)
+    let qty = this.quantity(p_productId)
 
     // hentikan jika jumlah di keranjang sudah mencapai atau melebihi stok tersedia
     if (qty >= item.stock) return;
 
     let isInCart = false; // penanda apakah produk sudah ada di dalam keranjang
     // cari produk di keranjang; jika sudah ada, naikkan quantity dan hitung ulang subtotalnya
-    for(let i = 0; i < this.transactionService.cart.items.length; i++){
-      if(p_productId == this.transactionService.cart.items[i].id){
+    for (let i = 0; i < this.transactionService.cart.items.length; i++) {
+      if (p_productId == this.transactionService.cart.items[i].id) {
         this.transactionService.cart.items[i].quantity++;
-          this.transactionService.cart.items[i].subtotal =
-            this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
-        
+        this.transactionService.cart.items[i].subtotal =
+          this.transactionService.cart.items[i].quantity * this.transactionService.cart.items[i].sellingPrice
+
         isInCart = true;
         break
       }
     }
     // jika produk belum ada di keranjang, tambahkan sebagai item baru dengan quantity awal 1
-    if(isInCart == false){
+    if (isInCart == false) {
       this.transactionService.cart.items.push({
         id: p_productId,
         purchasePrice: item.purchasePrice,
@@ -197,8 +254,8 @@ export class CartPage implements OnInit {
             this.cartProducts[i].subtotal = this.cartProducts[i].quantity * this.cartProducts[i].sellingPrice;
 
           }
-          else{
-            this.cartProducts.splice(i,1);
+          else {
+            this.cartProducts.splice(i, 1);
           }
           break;
         }
@@ -266,7 +323,8 @@ export class CartPage implements OnInit {
     //   }
     // }
     // hentikan proses jika keranjang masih kosong
-    if(this.cartProducts.length == 0){
+    this.isLoading = true; // aktifkan spinner pemuatan saat mengonfirmasi transaksi
+    if (this.cartProducts.length == 0) {
       alert("Keranjang masih kosong");
       return;
     }
@@ -305,29 +363,31 @@ export class CartPage implements OnInit {
         //       alert("Product berhasil diupdate");
         //     })
         // }
-        
+
         // hapus data keranjang dari localStorage setelah transaksi tersimpan di server
         localStorage.removeItem('cart');
 
         // reset objek keranjang aktif di service ke kondisi kosong
-         this.transactionService.cart = {
-            tanggal: new Date(),
-            totalTransaksi: 0,
-            items: []
+        this.transactionService.cart = {
+          tanggal: new Date(),
+          totalTransaksi: 0,
+          items: []
         };
 
         // kosongkan daftar item lokal, hitung ulang ringkasan keranjang, dan perbarui tampilan
         this.cartProducts = [];
         this.refreshCart();
-        this.cdr.detectChanges();
+        this.isLoading = false; // matikan spinner pemuatan karena proses konfirmasi selesai
         // arahkan pengguna ke halaman riwayat transaksi
         this.router.navigate(['/transactionhistory']);
-      }, error =>{
+      }, error => {
         // tampilkan pesan gagal dan catat detail error jika pengiriman ke API bermasalah
         alert("Tambah transaksi gagal");
+        this.isLoading = false; // matikan spinner pemuatan karena proses konfirmasi selesai
+        this.cdr.detectChanges();
         console.log(error);
       }
-      
+
     )
 
 

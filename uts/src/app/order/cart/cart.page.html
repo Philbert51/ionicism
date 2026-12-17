@@ -14,40 +14,51 @@
     </ion-toolbar>
   </ion-header>
 
-  <div class="stickUp">
-    <ion-label>Total: {{total}}</ion-label>
-    <div>
-      <ion-button (click)="confirmTransaction()" color="success">KONFIRMASI
-        TRANSAKSI</ion-button>
-    </div>
+  <div *ngIf="offlineMode" id="offline-fallback">
+    <ion-icon name="cloud-offline-outline" id="offline-icon"></ion-icon>
+    <h2 id="offline-title">Anda Sedang Offline</h2>
+    <p id="offline-text">Tidak ada koneksi internet, beberapa fitur mungkin tidak tersedia.</p>
   </div>
 
-  <div *ngFor="let produk of listOfProducts; let i = index">
-    <ion-card class="card-style">
+  <div id="content" *ngIf="!offlineMode">
+    <div class="stickUp">
+      <ion-label>Total: {{total}}</ion-label>
       <div>
-        <ion-item>
-          <ion-img *ngIf="detailProducts[i].imageUrl != ''" [src]="detailProducts[i].imageUrl"
-            class="img-box"></ion-img>
-          <ion-img *ngIf="detailProducts[i].imageUrl == ''" src="https://ubaya.fun/no_image.jpg"
-            class="img-box"></ion-img>
-          <div>
-            <h1>{{detailProducts[i].name}}</h1>
-            <ion-label>Jumlah: {{quantity(produk.id)}}</ion-label>
-            <ion-label>Subtotal: Rp.{{produk.subtotal}}</ion-label>
-          </div>
-        </ion-item>
-        <ion-row class="buttonQuantity">
-          <ion-button (click)="min(produk.id)" [disabled]="isOne(produk.id)">
-            <ion-icon name="remove-outline"></ion-icon>
-          </ion-button>
-          <ion-button (click)="plus(produk.id)" [disabled]="isMaxed(produk.id)">
-            <ion-icon name="add-outline"></ion-icon>
-          </ion-button>
-          <ion-button (click)="removeProduk(produk.id)">REMOVE</ion-button>
-        </ion-row>
-
+        <ion-button [disabled]="isLoading" (click)="confirmTransaction()" color="success">
+          <ion-icon *ngIf="!isLoading" name="save-outline"></ion-icon>
+          <ion-spinner *ngIf="isLoading"></ion-spinner>
+          <ion-text *ngIf="!isLoading">&nbsp;KONFIRMASI TRANSAKSI</ion-text>
+        </ion-button>
       </div>
-    </ion-card>
+    </div>
+
+    <div *ngFor="let produk of listOfProducts; let i = index">
+      <ion-card class="card-style">
+        <div>
+          <ion-item>
+            <ion-img *ngIf="detailProducts[i].imageUrl != ''" [src]="detailProducts[i].imageUrl"
+              class="img-box"></ion-img>
+            <ion-img *ngIf="detailProducts[i].imageUrl == ''" src="https://ubaya.fun/no_image.jpg"
+              class="img-box"></ion-img>
+            <div>
+              <h1>{{detailProducts[i].name}}</h1>
+              <ion-label>Jumlah: {{quantity(produk.id)}}</ion-label>
+              <ion-label>Subtotal: Rp.{{produk.subtotal}}</ion-label>
+            </div>
+          </ion-item>
+          <ion-row class="buttonQuantity">
+            <ion-button [disabled]="isLoading" (click)="min(produk.id)" [disabled]="isOne(produk.id)">
+              <ion-icon name="remove-outline"></ion-icon>
+            </ion-button>
+            <ion-button [disabled]="isLoading" (click)="plus(produk.id)" [disabled]="isMaxed(produk.id)">
+              <ion-icon name="add-outline"></ion-icon>
+            </ion-button>
+            <ion-button [disabled]="isLoading" (click)="removeProduk(produk.id)">REMOVE</ion-button>
+          </ion-row>
+
+        </div>
+      </ion-card>
+    </div>
   </div>
 
 </ion-content>
