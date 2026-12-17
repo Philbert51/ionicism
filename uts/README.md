@@ -2,7 +2,7 @@
 
 **SIMOBILE** adalah aplikasi kasir dan manajemen toko mobile (_Progressive Web App_ & _Hybrid Mobile App_) untuk **Toko Makmur Jaya**, dibangun menggunakan **Ionic 9**, **Angular 22**, **Capacitor 8**, **Dexie.js (IndexedDB)**, **Leaflet**, serta backend REST API **PHP + MySQL/MariaDB**.
 
-Aplikasi ini menyediakan dashboard penjualan real-time, pengelolaan produk & stok (beserta upload foto kamera), pencatatan transaksi & keranjang belanja, riwayat transaksi, peta lokasi cabang toko, pengaturan tema gelap/terang, serta dukungan **mode offline** dengan sinkronisasi otomatis.   
+Aplikasi ini menyediakan dashboard penjualan real-time, pengelolaan produk & stok (beserta upload foto kamera), pencatatan transaksi & keranjang belanja, riwayat transaksi, peta lokasi cabang toko, pengaturan tema gelap/terang, serta dukungan **mode offline** dengan sinkronisasi otomatis.
 
 Link PWA: https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/pwa/
 
@@ -354,14 +354,15 @@ uts/
 
 ## 10. Perintah yang Tersedia
 
-| Perintah        | Keterangan                                                                  |
-| :-------------- | :-------------------------------------------------------------------------- |
-| `ionic serve`   | Menjalankan server development Ionic (`http://localhost:8100`)              |
-| `npm start`     | Menjalankan server development Angular (`http://localhost:4200`)            |
-| `npm run build` | Membuat build production ke folder `www/` (mengaktifkan Service Worker PWA) |
-| `npm run watch` | Build mode development dengan _file watcher_                                |
-| `npm test`      | Menjalankan unit test (Vitest)                                              |
-| `npm run lint`  | Menjalankan pemeriksaan linting (ESLint)                                    |
+| Perintah                                           | Keterangan                                                                       |
+| :------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `ionic serve`                                      | Menjalankan server development Ionic (`http://localhost:8100`)                   |
+| `npm start`                                        | Menjalankan server development Angular (`http://localhost:4200`)                 |
+| `npm run build`                                    | Membuat build production ke folder `www/` (mengaktifkan Service Worker PWA)      |
+| `npm run watch`                                    | Build mode development dengan _file watcher_                                     |
+| `npm test`                                         | Menjalankan unit test (Vitest)                                                   |
+| `npm run lint`                                     | Menjalankan pemeriksaan linting (ESLint)                                         |
+| `ionic build --prod -- --base-href=/simobile/pwa/` | Build production dengan base href khusus untuk PWA di subfolder `/simobile/pwa/` |
 
 ---
 
