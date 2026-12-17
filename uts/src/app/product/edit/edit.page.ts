@@ -4,6 +4,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AccountService } from '../../account-service';
 import { ChangeDetectorRef } from '@angular/core';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { interval, Subscription } from 'rxjs';
+
 // halaman untuk mengubah data produk yang sudah ada
 @Component({
   selector: 'app-edit',
@@ -48,6 +50,10 @@ export class EditPage implements OnInit {
   isLoading: boolean = false; // true saat memuat data awal ataupun menyimpan perubahan ke server: menonaktifkan input form dan menampilkan spinner sesuai status firstLoading
   firstLoading: boolean = true; // true selama pemuatan data awal di ngOnInit: bersama isLoading menampilkan spinner utama di atas form, dan saat false menampilkan spinner di tombol simpan
 
+  offlineModeIntervalCheck: number = 5000; // interval pengecekan koneksi ke server dalam milidetik (5 detik)
+  offlineMode: boolean = false; // penanda status offline; true menyembunyikan daftar produk dan menampilkan pesan offline
+  timerSubscription: Subscription | undefined; // menyimpan subscription interval pengecekan koneksi agar bisa dihentikan saat keluar halaman
+
   // dipanggil saat kolom nama kehilangan fokus, sejak itu pesan error boleh tampil
   setIsFirstNamaProduk() {
     this.isFirstNamaProduk = false;
@@ -85,6 +91,27 @@ export class EditPage implements OnInit {
       this.router.navigate(['/login']);
       return;
     }
+
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
+      (response) => {
+        this.offlineMode = false;
+        this.inisialisasi(); // ambil data kategori dan produk dari server, lalu isi form
+        this.cdr.detectChanges(); // perbarui tampilan segera setelah status koneksi diketahui
+
+      },
+      (error) => {
+        // console.error('Tidak ada koneksi ke server:', error);
+        this.offlineMode = true;
+        this.cdr.detectChanges();
+      }
+    );
+    this.startTimer(); // mulai interval pengecekan koneksi ke server setiap 5 detik
+  }
+
+  // inisialisasi
+  inisialisasi() {
+    this.cdr.detectChanges();
     this.isLoading = true; // aktifkan loading awal (menampilkan spinner utama di atas form dan menonaktifkan input)
     this.cdr.detectChanges(); // pastikan spinner awal muncul sebelum menunggu respon server
 
@@ -143,12 +170,28 @@ export class EditPage implements OnInit {
       },
       (error) => {
         // matikan indikator loading awal dan tampilkan pesan error di konsol jika gagal mengambil produk
-        this.isLoading = false; 
-        this.firstLoading = false; 
+        this.isLoading = false;
+        this.firstLoading = false;
         this.cdr.detectChanges();
         console.error(error.error?.message || error);
       }
     );
+  }
+
+  startTimer() {
+    this.timerSubscription?.unsubscribe();
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          this.offlineMode = false;
+          this.cdr.detectChanges(); // perbarui tampilan segera setelah status koneksi diketahui
+        },
+        (error) => {
+          this.offlineMode = true;
+          this.cdr.detectChanges(); // perbarui tampilan segera setelah status koneksi diketahui
+        }
+      );
+    });
   }
 
   // getter untuk pratinjau foto lokal di template: prioritaskan foto baru (base64) dari kamera, jika belum memotret tampilkan foto lokal lama dari server (currentLocalPhotoUrl)

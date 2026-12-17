@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AccountService } from '../../account-service';
 import { ChangeDetectorRef } from '@angular/core';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { interval, Subscription } from 'rxjs';
 
 // halaman untuk menambah produk baru
 @Component({
@@ -35,6 +36,10 @@ export class CreatePage implements OnInit {
   isFirstStock: boolean = true; // true sampai kolom stok pernah ditinggalkan
 
   isLoading: boolean = false; // true saat mengirim produk baru ke server: menonaktifkan input form dan menampilkan spinner di tombol simpan
+
+  offlineModeIntervalCheck: number = 5000; // interval pengecekan koneksi ke server dalam milidetik (5 detik)
+  offlineMode: boolean = false; // penanda status offline; true menyembunyikan daftar produk dan menampilkan pesan offline
+  timerSubscription: Subscription | undefined; // menyimpan subscription interval pengecekan koneksi agar bisa dihentikan saat keluar halaman
 
   // dipanggil saat kolom nama kehilangan fokus, sejak itu pesan error boleh tampil
   setIsFirstNamaProduk() {
@@ -73,7 +78,14 @@ export class CreatePage implements OnInit {
     private route: ActivatedRoute,
     private accountService: AccountService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
+
+  ionViewWillLeave() {
+    // hentikan interval pengecekan koneksi saat meninggalkan halaman agar tidak menumpuk
+    if (this.timerSubscription) {
+      this.timerSubscription.unsubscribe();
+    }
+  }
 
   // jalan saat halaman dibuat, memeriksa login dan mengambil daftar kategori dari server untuk pilihan di layar
   ngOnInit() {
@@ -83,23 +95,51 @@ export class CreatePage implements OnInit {
       this.router.navigate(['/login']);
     }
 
-    // ambil seluruh daftar kategori dari server agar dropdown kategori selalu terisi
-    this.productService.getAllCategory().subscribe(
+    // cek koneksi dulu
+    this.productService.cekKoneksi().subscribe(
       (response) => {
-        // console.log(response);
-        this.productService.kategori = response as any[];
+        this.offlineMode = false;
+        this.cdr.detectChanges(); // perbarui tampilan segera setelah status koneksi diketahui
+        // ambil seluruh daftar kategori dari server agar dropdown kategori selalu terisi
+        this.productService.getAllCategory().subscribe(
+          (response) => {
+            // console.log(response);
+            this.productService.kategori = response as any[];
+            // ambil referensi daftar kategori dari service
+            this.kategoriList = this.productService.kategori;
+            this.cdr.detectChanges(); // perbarui tampilan segera setelah daftar kategori diterima dari server
+          },
+          (error) => {
+            // catat pesan error di konsol jika gagal mengambil daftar kategori
+            console.error(error.error.message);
+          }
+        );
+
         // ambil referensi daftar kategori dari service
-        this.kategoriList = this.productService.kategori;
-        this.cdr.detectChanges(); // perbarui tampilan segera setelah daftar kategori diterima dari server
+        // this.kategoriList = this.productService.kategori;
       },
       (error) => {
-        // catat pesan error di konsol jika gagal mengambil daftar kategori
-        console.error(error.error.message);
+        this.offlineMode = true;
+        this.cdr.detectChanges(); // perbarui tampilan segera setelah status koneksi diketahui
       }
     );
+    this.startTimer(); // mulai interval pengecekan koneksi ke server setiap 5 detik
+  }
 
-    // ambil referensi daftar kategori dari service
-    // this.kategoriList = this.productService.kategori;
+  startTimer() {
+    this.timerSubscription?.unsubscribe();
+    this.timerSubscription = interval(this.offlineModeIntervalCheck).subscribe(() => {
+      this.productService.cekKoneksi().subscribe(
+        (response) => {
+          this.offlineMode = false;
+          this.cdr.detectChanges(); // perbarui tampilan segera setelah status koneksi diketahui
+        },
+        (error) => {
+          this.offlineMode = true;
+          this.cdr.detectChanges(); // perbarui tampilan segera setelah status koneksi diketahui
+        }
+      );
+    });
   }
 
   // memeriksa isian satu per satu, kalau semuanya benar produk ditambahkan lalu kembali ke halaman produk
@@ -157,7 +197,7 @@ export class CreatePage implements OnInit {
           this.cdr.detectChanges();
           this.router.navigate(['/product']);
           this.isLoading = false; // sembunyikan spinner di tombol simpan
-          
+
         },
         (error) => {
           // tampilkan pesan error dari server di konsol dan matikan indikator loading
