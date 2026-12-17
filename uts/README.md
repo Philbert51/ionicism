@@ -4,7 +4,7 @@
 
 Aplikasi ini menyediakan dashboard penjualan real-time, pengelolaan produk & stok (beserta upload foto kamera), pencatatan transaksi & keranjang belanja, riwayat transaksi, peta lokasi cabang toko, pengaturan tema gelap/terang, serta dukungan **mode offline** dengan sinkronisasi otomatis.   
 
-Link PWA: https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/pwa/product
+Link PWA: https://itsmebenn.indonesiacentral.cloudapp.azure.com/simobile/pwa/
 
 ### Tim Pengembang (_Kelompok ionic serve_)
 
